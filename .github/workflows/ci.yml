@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: wrabase
+          POSTGRES_PASSWORD: wrabase_dev_password
+          POSTGRES_DB: wrabase
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U wrabase -d wrabase"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://wrabase:wrabase_dev_password@localhost:5432/wrabase?schema=public
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install pnpm
+        run: npm install -g pnpm@11
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        run: pnpm db:generate
+
+      - name: Apply database migrations
+        run: pnpm db:migrate:deploy
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Build
+        run: pnpm build
+
+      - name: RLS cross-tenant smoke test
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGDATABASE: wrabase
+          OWNER_USER: wrabase
+          OWNER_PASSWORD: wrabase_dev_password
+          APP_USER: wrabase_app
+          APP_PASSWORD: wrabase_app_dev_password
+        run: bash scripts/rls-smoke-test.sh

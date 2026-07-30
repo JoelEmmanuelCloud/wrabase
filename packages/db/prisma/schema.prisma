@@ -1,0 +1,2019 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TenantStatus {
+  active
+  suspended
+  offboarding
+}
+
+model Tenant {
+  id                        String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                      String
+  slug                      String                      @unique
+  baseCurrency              String                      @default("NGN") @db.Char(3)
+  sessionTimeoutMinutes     Int                         @default(30)
+  authOrgId                 String?
+  status                    TenantStatus                @default(active)
+  createdAt                 DateTime                    @default(now())
+  updatedAt                 DateTime                    @updatedAt
+  Branch                    Branch[]
+  AppUser                   AppUser[]
+  Department                Department[]
+  TenantCustomer            TenantCustomer[]
+  TenantCustomerUser        TenantCustomerUser[]
+  ApiKey                    ApiKey[]
+  SupportGrant              SupportGrant[]
+  WorkflowTemplate          WorkflowTemplate[]
+  Stage                     Stage[]
+  StageApprover             StageApprover[]
+  StageDocumentRequirement  StageDocumentRequirement[]
+  StageInvoiceRequirement   StageInvoiceRequirement[]
+  SubStage                  SubStage[]
+  CaseFile                  CaseFile[]
+  CaseFollower              CaseFollower[]
+  RequestLine               RequestLine[]
+  ConsignmentDetail         ConsignmentDetail[]
+  CaseAttachment            CaseAttachment[]
+  ConsignmentType           ConsignmentType[]
+  TransportMode             TransportMode[]
+  HazmatClass               HazmatClass[]
+  OogType                   OogType[]
+  CargoType                 CargoType[]
+  TravelType                TravelType[]
+  LicenseType               LicenseType[]
+  WorkInstruction           WorkInstruction[]
+  WorkInstructionLine       WorkInstructionLine[]
+  StageInstance             StageInstance[]
+  RoutingEvent              RoutingEvent[]
+  Picking                   Picking[]
+  Location                  Location[]
+  StoredItem                StoredItem[]
+  DispatchAudit             DispatchAudit[]
+  PutawayTracking           PutawayTracking[]
+  ShipmentGroup             ShipmentGroup[]
+  PrepaidStorage            PrepaidStorage[]
+  StorageBandConfig         StorageBandConfig[]
+  StorageBandLine           StorageBandLine[]
+  NegativeStockPolicy       NegativeStockPolicy[]
+  ShipmentClearance         ShipmentClearance[]
+  ClearanceStageHistory     ClearanceStageHistory[]
+  ShipmentDebitNote         ShipmentDebitNote[]
+  ShipmentStatusRemark      ShipmentStatusRemark[]
+  FrameAgreement            FrameAgreement[]
+  AgreementConsumption      AgreementConsumption[]
+  Account                   Account[]
+  Journal                   Journal[]
+  JournalEntry              JournalEntry[]
+  JournalLine               JournalLine[]
+  PurchaseOrder             PurchaseOrder[]
+  SaleOrder                 SaleOrder[]
+  Invoice                   Invoice[]
+  Bill                      Bill[]
+  Payment                   Payment[]
+  CasePoCostLock            CasePoCostLock[]
+  VendorProfitShareConfig   VendorProfitShareConfig[]
+  StaffLoan                 StaffLoan[]
+  StaffLoanAmortizationLine StaffLoanAmortizationLine[]
+  CashAdvance               CashAdvance[]
+  SoeRetirement             SoeRetirement[]
+  PaymentSchedule           PaymentSchedule[]
+  FxRatePolicy              FxRatePolicy[]
+  FleetAsset                FleetAsset[]
+  FleetAssetFuelLog         FleetAssetFuelLog[]
+  FleetAssetServiceLog      FleetAssetServiceLog[]
+  FleetAssetExpenseLog      FleetAssetExpenseLog[]
+  FleetAssetDriverHistory   FleetAssetDriverHistory[]
+  FleetAssetBudget          FleetAssetBudget[]
+  FleetAccountingConfig     FleetAccountingConfig[]
+  DocumentFolder            DocumentFolder[]
+  Document                  Document[]
+  GeneratedDocument         GeneratedDocument[]
+  NotificationLog           NotificationLog[]
+  SharePointExportConfig    SharePointExportConfig[]
+  DocumentExportLog         DocumentExportLog[]
+  TenantSubscription        TenantSubscription[]
+  UsageEvent                UsageEvent[]
+  UsagePeriodAggregate      UsagePeriodAggregate[]
+  PlatformInvoice           PlatformInvoice[]
+  CollectionAttempt         CollectionAttempt[]
+
+  @@map("tenant")
+}
+
+model Branch {
+  id        String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String     @db.Uuid
+  tenant    Tenant     @relation(fields: [tenantId], references: [id])
+  name      String
+  code      String
+  address   String?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  AppUser   AppUser[]
+  CaseFile  CaseFile[]
+
+  @@index([tenantId])
+  @@map("branch")
+}
+
+enum AppUserRole {
+  admin
+  manager
+  ops
+  driver
+}
+
+model AppUser {
+  id                         String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId                   String      @db.Uuid
+  tenant                     Tenant      @relation(fields: [tenantId], references: [id])
+  authUserId                 String
+  email                      String
+  name                       String
+  role                       AppUserRole
+  branchId                   String?     @db.Uuid
+  branch                     Branch?     @relation(fields: [branchId], references: [id])
+  departmentId               String?     @db.Uuid
+  department                 Department? @relation("DepartmentMember", fields: [departmentId], references: [id])
+  administrativeSupervisorId String?     @db.Uuid
+  administrativeSupervisor   AppUser?    @relation("AppUserSupervisor", fields: [administrativeSupervisorId], references: [id])
+  subordinates               AppUser[]   @relation("AppUserSupervisor")
+  isDeliveryPerson           Boolean     @default(false)
+  isAvailable                Boolean     @default(true)
+  signatureImageKey          String?
+  createdAt                  DateTime    @default(now())
+  updatedAt                  DateTime    @updatedAt
+
+  managedDepartments Department[] @relation("DepartmentManager")
+
+  requestedCaseFiles               CaseFile[]                @relation("CaseFileRequester")
+  caseFileManagerSignatures        CaseFile[]                @relation("CaseFileManagerSigner")
+  caseFileRequesterSignatures      CaseFile[]                @relation("CaseFileRequesterSigner")
+  caseFilesPaid                    CaseFile[]                @relation("CaseFilePaidBy")
+  routingEventsTargeted            RoutingEvent[]            @relation("RoutingEventTarget")
+  routingEventsActed               RoutingEvent[]            @relation("RoutingEventActor")
+  purchaseOrderManagerSignatures   PurchaseOrder[]           @relation("PurchaseOrderManagerSigner")
+  purchaseOrderRequesterSignatures PurchaseOrder[]           @relation("PurchaseOrderRequesterSigner")
+  purchaseOrdersPaid               PurchaseOrder[]           @relation("PurchaseOrderPaidBy")
+  ApiKey                           ApiKey[]
+  StageApprover                    StageApprover[]
+  CaseFollower                     CaseFollower[]
+  CaseAttachment                   CaseAttachment[]
+  StageInstance                    StageInstance[]
+  DispatchAudit                    DispatchAudit[]
+  ShipmentClearance                ShipmentClearance[]
+  ClearanceStageHistory            ClearanceStageHistory[]
+  ShipmentStatusRemark             ShipmentStatusRemark[]
+  FleetAsset                       FleetAsset[]
+  FleetAssetDriverHistory          FleetAssetDriverHistory[]
+  DocumentExportLog                DocumentExportLog[]
+
+  @@unique([tenantId, authUserId])
+  @@index([tenantId])
+  @@map("app_user")
+}
+
+model Department {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId      String   @db.Uuid
+  tenant        Tenant   @relation(fields: [tenantId], references: [id])
+  name          String
+  managerUserId String?  @db.Uuid
+  managerUser   AppUser? @relation("DepartmentManager", fields: [managerUserId], references: [id])
+  prefixCode    String?
+  suffixCode    String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  members          AppUser[]          @relation("DepartmentMember")
+  WorkflowTemplate WorkflowTemplate[]
+  CaseFile         CaseFile[]
+
+  @@index([tenantId])
+  @@map("department")
+}
+
+model TenantCustomer {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId          String   @db.Uuid
+  tenant            Tenant   @relation(fields: [tenantId], references: [id])
+  name              String
+  email             String?
+  phone             String?
+  address           String?
+  isCarrier         Boolean  @default(false)
+  truckRegistration String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  pickings                Picking[]                 @relation("PickingCustomer")
+  pickingsAsCarrier       Picking[]                 @relation("PickingCarrier")
+  TenantCustomerUser      TenantCustomerUser[]
+  CaseFile                CaseFile[]
+  StoredItem              StoredItem[]
+  ShipmentGroup           ShipmentGroup[]
+  PrepaidStorage          PrepaidStorage[]
+  StorageBandConfig       StorageBandConfig[]
+  FrameAgreementCustomer  FrameAgreementCustomer[]
+  PurchaseOrder           PurchaseOrder[]
+  SaleOrder               SaleOrder[]
+  Invoice                 Invoice[]
+  Bill                    Bill[]
+  VendorProfitShareConfig VendorProfitShareConfig[]
+  FleetAssetServiceLog    FleetAssetServiceLog[]
+
+  @@index([tenantId])
+  @@map("tenant_customer")
+}
+
+model TenantCustomerUser {
+  id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId         String         @db.Uuid
+  tenant           Tenant         @relation(fields: [tenantId], references: [id])
+  tenantCustomerId String         @db.Uuid
+  tenantCustomer   TenantCustomer @relation(fields: [tenantCustomerId], references: [id])
+  authUserId       String
+  email            String
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@unique([tenantId, authUserId])
+  @@index([tenantId])
+  @@map("tenant_customer_user")
+}
+
+model ApiKey {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId   String    @db.Uuid
+  tenant     Tenant    @relation(fields: [tenantId], references: [id])
+  userId     String    @db.Uuid
+  user       AppUser   @relation(fields: [userId], references: [id])
+  keyHash    String
+  scopes     String[]
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([tenantId])
+  @@map("api_key")
+}
+
+model SupportGrant {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId     String    @db.Uuid
+  tenant       Tenant    @relation(fields: [tenantId], references: [id])
+  platformUser String
+  reason       String
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([tenantId])
+  @@map("support_grant")
+}
+
+enum BusinessLine {
+  transport
+  warehouse
+  procurement
+  agency
+  cfwd
+  travel
+  internal_request
+}
+
+enum MemoType {
+  leave
+  cash_advance
+  soe
+  staff_loan
+  payment
+  internal_memo
+  employee_update
+  material_request
+  procurement_request
+  vehicle_request
+  server_access
+  recruitment_request
+}
+
+model WorkflowTemplate {
+  id           String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId     String       @db.Uuid
+  tenant       Tenant       @relation(fields: [tenantId], references: [id])
+  businessLine BusinessLine
+  memoType     MemoType
+  departmentId String?      @db.Uuid
+  department   Department?  @relation(fields: [departmentId], references: [id])
+  name         String
+  active       Boolean      @default(true)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  Stage        Stage[]
+  CaseFile     CaseFile[]
+
+  @@index([tenantId])
+  @@map("workflow_template")
+}
+
+enum StageType {
+  normal
+  invoice_check
+  validate_invoice
+  file_check
+  file_closure
+  closed
+}
+
+model Stage {
+  id                       String                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId                 String                     @db.Uuid
+  tenant                   Tenant                     @relation(fields: [tenantId], references: [id])
+  templateId               String                     @db.Uuid
+  template                 WorkflowTemplate           @relation(fields: [templateId], references: [id])
+  sequence                 Int
+  stageType                StageType                  @default(normal)
+  slaDays                  Int                        @default(20)
+  branchCondition          Json?
+  gates                    Json?
+  createdAt                DateTime                   @default(now())
+  updatedAt                DateTime                   @updatedAt
+  StageApprover            StageApprover[]
+  StageDocumentRequirement StageDocumentRequirement[]
+  StageInvoiceRequirement  StageInvoiceRequirement[]
+  SubStage                 SubStage[]
+  CaseFile                 CaseFile[]
+  StageInstance            StageInstance[]
+  RoutingEvent             RoutingEvent[]
+
+  @@index([tenantId])
+  @@index([templateId])
+  @@map("stage")
+}
+
+enum ApproverResolutionType {
+  department_manager
+  administrative_supervisor
+  named_user
+}
+
+model StageApprover {
+  id             String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId       String                 @db.Uuid
+  tenant         Tenant                 @relation(fields: [tenantId], references: [id])
+  stageId        String?                @db.Uuid
+  stage          Stage?                 @relation(fields: [stageId], references: [id])
+  subStageId     String?                @db.Uuid
+  subStage       SubStage?              @relation(fields: [subStageId], references: [id])
+  resolutionType ApproverResolutionType
+  userId         String?                @db.Uuid
+  user           AppUser?               @relation(fields: [userId], references: [id])
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+
+  @@index([tenantId])
+  @@map("stage_approver")
+}
+
+model StageDocumentRequirement {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId   String    @db.Uuid
+  tenant     Tenant    @relation(fields: [tenantId], references: [id])
+  stageId    String?   @db.Uuid
+  stage      Stage?    @relation(fields: [stageId], references: [id])
+  subStageId String?   @db.Uuid
+  subStage   SubStage? @relation(fields: [subStageId], references: [id])
+  name       String
+  required   Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([tenantId])
+  @@map("stage_document_requirement")
+}
+
+model StageInvoiceRequirement {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId    String    @db.Uuid
+  tenant      Tenant    @relation(fields: [tenantId], references: [id])
+  stageId     String?   @db.Uuid
+  stage       Stage?    @relation(fields: [stageId], references: [id])
+  subStageId  String?   @db.Uuid
+  subStage    SubStage? @relation(fields: [subStageId], references: [id])
+  description String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([tenantId])
+  @@map("stage_invoice_requirement")
+}
+
+model SubStage {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String   @db.Uuid
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  stageId   String   @db.Uuid
+  stage     Stage    @relation(fields: [stageId], references: [id])
+  name      String
+  sequence  Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  approvers            StageApprover[]
+  documentRequirements StageDocumentRequirement[]
+  invoiceRequirements  StageInvoiceRequirement[]
+
+  @@index([tenantId])
+  @@map("sub_stage")
+}
+
+enum CaseFileState {
+  draft
+  in_progress
+  closed
+}
+
+model CaseFile {
+  id                   String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId             String           @db.Uuid
+  tenant               Tenant           @relation(fields: [tenantId], references: [id])
+  code                 String
+  parentCaseId         String?          @db.Uuid
+  parentCase           CaseFile?        @relation("CaseFileParent", fields: [parentCaseId], references: [id])
+  childCases           CaseFile[]       @relation("CaseFileParent")
+  templateId           String           @db.Uuid
+  template             WorkflowTemplate @relation(fields: [templateId], references: [id])
+  currentStageId       String?          @db.Uuid
+  currentStage         Stage?           @relation(fields: [currentStageId], references: [id])
+  requesterUserId      String           @db.Uuid
+  requesterUser        AppUser          @relation("CaseFileRequester", fields: [requesterUserId], references: [id])
+  departmentId         String?          @db.Uuid
+  department           Department?      @relation(fields: [departmentId], references: [id])
+  branchId             String?          @db.Uuid
+  branch               Branch?          @relation(fields: [branchId], references: [id])
+  tenantCustomerId     String?          @db.Uuid
+  tenantCustomer       TenantCustomer?  @relation(fields: [tenantCustomerId], references: [id])
+  frameAgreementId     String?          @db.Uuid
+  frameAgreement       FrameAgreement?  @relation(fields: [frameAgreementId], references: [id])
+  businessLine         BusinessLine
+  memoType             MemoType
+  state                CaseFileState    @default(draft)
+  budgetFrozen         Boolean          @default(false)
+  budgetUnfreezeReason String?
+  crmLeadRef           String?
+  projectRef           String?
+  customerCode         String?
+  customerReference    String?
+  customerProject      String?
+  internalReference    String?
+  blNumber             String?
+
+  managerSignedBy       String?   @db.Uuid
+  managerSignedByUser   AppUser?  @relation("CaseFileManagerSigner", fields: [managerSignedBy], references: [id])
+  managerSignedOn       DateTime?
+  requesterSignedBy     String?   @db.Uuid
+  requesterSignedByUser AppUser?  @relation("CaseFileRequesterSigner", fields: [requesterSignedBy], references: [id])
+  requesterSignedOn     DateTime?
+  readyForPayment       Boolean   @default(false)
+  isMarkedPaid          Boolean   @default(false)
+  paidBy                String?   @db.Uuid
+  paidByUser            AppUser?  @relation("CaseFilePaidBy", fields: [paidBy], references: [id])
+  paidDate              DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  followers          CaseFollower[]
+  requestLines       RequestLine[]
+  consignmentDetails ConsignmentDetail[]
+  attachments        CaseAttachment[]
+  workInstructions   WorkInstruction[]
+  stageInstances     StageInstance[]
+  routingEvents      RoutingEvent[]
+  pickings           Picking[]
+  shipmentClearances ShipmentClearance[]
+  casePoCostLocks    CasePoCostLock[]
+  staffLoans         StaffLoan[]
+  cashAdvances       CashAdvance[]
+  soeRetirements     SoeRetirement[]
+  purchaseOrders     PurchaseOrder[]
+  saleOrders         SaleOrder[]
+  invoices           Invoice[]
+  documentFolders    DocumentFolder[]
+  documents          Document[]
+  generatedDocuments GeneratedDocument[]
+  journalEntries     JournalEntry[]
+  documentExportLogs DocumentExportLog[]
+
+  @@unique([tenantId, code])
+  @@index([tenantId])
+  @@map("case_file")
+}
+
+model CaseFollower {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId   String   @db.Uuid
+  tenant     Tenant   @relation(fields: [tenantId], references: [id])
+  caseFileId String   @db.Uuid
+  caseFile   CaseFile @relation(fields: [caseFileId], references: [id])
+  userId     String   @db.Uuid
+  user       AppUser  @relation(fields: [userId], references: [id])
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([tenantId])
+  @@map("case_follower")
+}
+
+model RequestLine {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId     String   @db.Uuid
+  tenant       Tenant   @relation(fields: [tenantId], references: [id])
+  caseFileId   String   @db.Uuid
+  caseFile     CaseFile @relation(fields: [caseFileId], references: [id])
+  description  String
+  qtyRequested Decimal  @db.Decimal(18, 4)
+  qtyUsed      Decimal  @default(0) @db.Decimal(18, 4)
+  toRetire     Boolean  @default(false)
+  retired      Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([tenantId])
+  @@map("request_line")
+}
+
+model ConsignmentDetail {
+  id           String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId     String       @db.Uuid
+  tenant       Tenant       @relation(fields: [tenantId], references: [id])
+  caseFileId   String       @db.Uuid
+  caseFile     CaseFile     @relation(fields: [caseFileId], references: [id])
+  businessLine BusinessLine
+  detail       Json
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@index([tenantId])
+  @@map("consignment_detail")
+}
+
+model CaseAttachment {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId       String   @db.Uuid
+  tenant         Tenant   @relation(fields: [tenantId], references: [id])
+  caseFileId     String   @db.Uuid
+  caseFile       CaseFile @relation(fields: [caseFileId], references: [id])
+  r2Key          String
+  fileName       String
+  uploadedBy     String   @db.Uuid
+  uploadedByUser AppUser  @relation(fields: [uploadedBy], references: [id])
+  uploadedAt     DateTime @default(now())
+
+  @@index([tenantId])
+  @@map("case_attachment")
+}
+
+model ConsignmentType {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String   @db.Uuid
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  name      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId])
+  @@map("consignment_type")
+}
+
+model TransportMode {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String   @db.Uuid
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  name      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId])
+  @@map("transport_mode")
+}
+
+model HazmatClass {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String   @db.Uuid
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  name      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId])
+  @@map("hazmat_class")
+}
+
+model OogType {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String   @db.Uuid
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  name      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId])
+  @@map("oog_type")
+}
+
+model CargoType {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String   @db.Uuid
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  name      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId])
+  @@map("cargo_type")
+}
+
+model TravelType {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String   @db.Uuid
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  name      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId])
+  @@map("travel_type")
+}
+
+model LicenseType {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String   @db.Uuid
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  name      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId])
+  @@map("license_type")
+}
+
+model WorkInstruction {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId       String   @db.Uuid
+  tenant         Tenant   @relation(fields: [tenantId], references: [id])
+  caseFileId     String   @db.Uuid
+  caseFile       CaseFile @relation(fields: [caseFileId], references: [id])
+  description    String
+  workOrderCode  String?
+  totalWorkPrice Decimal  @default(0) @db.Decimal(18, 4)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  lines WorkInstructionLine[]
+
+  @@index([tenantId])
+  @@map("work_instruction")
+}
+
+model WorkInstructionLine {
+  id                 String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId           String          @db.Uuid
+  tenant             Tenant          @relation(fields: [tenantId], references: [id])
+  workInstructionId  String          @db.Uuid
+  workInstruction    WorkInstruction @relation(fields: [workInstructionId], references: [id])
+  sequence           Int
+  item               String
+  workPrice          Decimal         @db.Decimal(18, 4)
+  referenceAgreement String?
+  poOrQuoteNumber    String?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  @@index([tenantId])
+  @@map("work_instruction_line")
+}
+
+enum StageInstanceOutcome {
+  approved
+  returned
+  forwarded
+  skipped
+}
+
+model StageInstance {
+  id           String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId     String                @db.Uuid
+  tenant       Tenant                @relation(fields: [tenantId], references: [id])
+  caseFileId   String                @db.Uuid
+  caseFile     CaseFile              @relation(fields: [caseFileId], references: [id])
+  stageId      String                @db.Uuid
+  stage        Stage                 @relation(fields: [stageId], references: [id])
+  enteredAt    DateTime              @default(now())
+  exitedAt     DateTime?
+  outcome      StageInstanceOutcome?
+  actingUserId String?               @db.Uuid
+  actingUser   AppUser?              @relation(fields: [actingUserId], references: [id])
+  comment      String?
+
+  @@index([tenantId])
+  @@map("stage_instance")
+}
+
+enum RoutingEventType {
+  forward
+  return
+  follower_added
+  branch_chosen
+}
+
+model RoutingEvent {
+  id            String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId      String           @db.Uuid
+  tenant        Tenant           @relation(fields: [tenantId], references: [id])
+  caseFileId    String           @db.Uuid
+  caseFile      CaseFile         @relation(fields: [caseFileId], references: [id])
+  type          RoutingEventType
+  targetUserId  String?          @db.Uuid
+  targetUser    AppUser?         @relation("RoutingEventTarget", fields: [targetUserId], references: [id])
+  targetStageId String?          @db.Uuid
+  targetStage   Stage?           @relation(fields: [targetStageId], references: [id])
+  reason        String?
+  actorUserId   String           @db.Uuid
+  actorUser     AppUser          @relation("RoutingEventActor", fields: [actorUserId], references: [id])
+  createdAt     DateTime         @default(now())
+
+  @@index([tenantId])
+  @@map("routing_event")
+}
+
+enum PickingDirection {
+  in
+  out
+}
+
+enum PickingState {
+  draft
+  arrived
+  allocated
+  done
+  awaiting_dispatch
+  dispatch
+  cancelled
+}
+
+enum DispatchType {
+  full
+  partial
+  fractional
+}
+
+model Picking {
+  id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId         String           @db.Uuid
+  tenant           Tenant           @relation(fields: [tenantId], references: [id])
+  direction        PickingDirection
+  state            PickingState     @default(draft)
+  dispatchType     DispatchType?
+  caseFileId       String?          @db.Uuid
+  caseFile         CaseFile?        @relation(fields: [caseFileId], references: [id])
+  tenantCustomerId String           @db.Uuid
+  tenantCustomer   TenantCustomer   @relation("PickingCustomer", fields: [tenantCustomerId], references: [id])
+  shipmentGroupId  String?          @db.Uuid
+  shipmentGroup    ShipmentGroup?   @relation(fields: [shipmentGroupId], references: [id])
+  carrierId        String?          @db.Uuid
+  carrier          TenantCustomer?  @relation("PickingCarrier", fields: [carrierId], references: [id])
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  storedItems       StoredItem[]
+  dispatchAudits    DispatchAudit[]
+  sourcesAsDispatch PickingSource[] @relation("DispatchPicking")
+  sourcesAsReceipt  PickingSource[] @relation("ReceiptPicking")
+
+  @@index([tenantId])
+  @@map("picking")
+}
+
+model PickingSource {
+  id                String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  dispatchPickingId String  @db.Uuid
+  dispatchPicking   Picking @relation("DispatchPicking", fields: [dispatchPickingId], references: [id])
+  receiptPickingId  String  @db.Uuid
+  receiptPicking    Picking @relation("ReceiptPicking", fields: [receiptPickingId], references: [id])
+
+  @@unique([dispatchPickingId, receiptPickingId])
+  @@map("picking_source")
+}
+
+enum ZoneType {
+  main
+  bonded
+  covered_stacking
+  open_stacking
+}
+
+model Location {
+  id               String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId         String     @db.Uuid
+  tenant           Tenant     @relation(fields: [tenantId], references: [id])
+  name             String
+  zoneType         ZoneType
+  areaSqm          Decimal    @db.Decimal(18, 4)
+  parentLocationId String?    @db.Uuid
+  parentLocation   Location?  @relation("LocationParent", fields: [parentLocationId], references: [id])
+  childLocations   Location[] @relation("LocationParent")
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  storedItems      StoredItem[]
+  expectedPutaways PutawayTracking[] @relation("PutawayExpectedLocation")
+  scannedPutaways  PutawayTracking[] @relation("PutawayScannedLocation")
+
+  @@index([tenantId])
+  @@map("location")
+}
+
+model StoredItem {
+  id                   String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId             String         @db.Uuid
+  tenant               Tenant         @relation(fields: [tenantId], references: [id])
+  productId            String
+  locationId           String         @db.Uuid
+  location             Location       @relation(fields: [locationId], references: [id])
+  tenantCustomerId     String         @db.Uuid
+  tenantCustomer       TenantCustomer @relation(fields: [tenantCustomerId], references: [id])
+  customerPoRef        String?
+  qty                  Decimal        @db.Decimal(18, 4)
+  lengthM              Decimal?       @db.Decimal(10, 4)
+  widthM               Decimal?       @db.Decimal(10, 4)
+  heightM              Decimal?       @db.Decimal(10, 4)
+  weightKg             Decimal?       @db.Decimal(10, 4)
+  areaSqm              Decimal?       @db.Decimal(18, 4)
+  volumeM3             Decimal?       @db.Decimal(18, 4)
+  dangerous            Boolean        @default(false)
+  temperatureSensitive Boolean        @default(false)
+  critical             Boolean        @default(false)
+  osd                  Boolean        @default(false)
+  receiptId            String         @db.Uuid
+  receipt              Picking        @relation(fields: [receiptId], references: [id])
+  receivedAt           DateTime       @default(now())
+  dispatchedAt         DateTime?
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+
+  putawayTrackings    PutawayTracking[]
+  prepaidStorageItems PrepaidStorageItem[]
+
+  @@index([tenantId])
+  @@map("stored_item")
+}
+
+model DispatchAudit {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId      String   @db.Uuid
+  tenant        Tenant   @relation(fields: [tenantId], references: [id])
+  dispatchId    String   @db.Uuid
+  dispatch      Picking  @relation(fields: [dispatchId], references: [id])
+  receiptId     String
+  productId     String
+  qtyBefore     Decimal  @db.Decimal(18, 4)
+  qtyDispatched Decimal  @db.Decimal(18, 4)
+  qtyAfter      Decimal  @db.Decimal(18, 4)
+  actorUserId   String   @db.Uuid
+  actorUser     AppUser  @relation(fields: [actorUserId], references: [id])
+  createdAt     DateTime @default(now())
+
+  @@index([tenantId])
+  @@map("dispatch_audit")
+}
+
+enum PutawayState {
+  pending_print
+  pending_scan
+  location_mismatch
+  completed
+}
+
+model PutawayTracking {
+  id                 String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId           String       @db.Uuid
+  tenant             Tenant       @relation(fields: [tenantId], references: [id])
+  storedItemId       String       @db.Uuid
+  storedItem         StoredItem   @relation(fields: [storedItemId], references: [id])
+  state              PutawayState @default(pending_print)
+  expectedLocationId String?      @db.Uuid
+  expectedLocation   Location?    @relation("PutawayExpectedLocation", fields: [expectedLocationId], references: [id])
+  scannedLocationId  String?      @db.Uuid
+  scannedLocation    Location?    @relation("PutawayScannedLocation", fields: [scannedLocationId], references: [id])
+  qrKey              String?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  @@index([tenantId])
+  @@map("putaway_tracking")
+}
+
+enum ShipmentGroupType {
+  vessel
+  project
+}
+
+model ShipmentGroup {
+  id               String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId         String            @db.Uuid
+  tenant           Tenant            @relation(fields: [tenantId], references: [id])
+  tenantCustomerId String            @db.Uuid
+  tenantCustomer   TenantCustomer    @relation(fields: [tenantCustomerId], references: [id])
+  type             ShipmentGroupType
+  name             String
+  etd              DateTime?
+  eta              DateTime?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  pickings Picking[]
+
+  @@index([tenantId])
+  @@map("shipment_group")
+}
+
+model PrepaidStorage {
+  id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId         String         @db.Uuid
+  tenant           Tenant         @relation(fields: [tenantId], references: [id])
+  tenantCustomerId String         @db.Uuid
+  tenantCustomer   TenantCustomer @relation(fields: [tenantCustomerId], references: [id])
+  containerRef     String
+  flatRate         Decimal        @db.Decimal(18, 4)
+  period           String
+  photos           String[]
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  items PrepaidStorageItem[]
+
+  @@index([tenantId])
+  @@map("prepaid_storage")
+}
+
+model PrepaidStorageItem {
+  id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  prepaidStorageId String         @db.Uuid
+  prepaidStorage   PrepaidStorage @relation(fields: [prepaidStorageId], references: [id])
+  storedItemId     String         @db.Uuid
+  storedItem       StoredItem     @relation(fields: [storedItemId], references: [id])
+
+  @@unique([prepaidStorageId, storedItemId])
+  @@map("prepaid_storage_item")
+}
+
+model StorageBandConfig {
+  id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId         String         @db.Uuid
+  tenant           Tenant         @relation(fields: [tenantId], references: [id])
+  tenantCustomerId String         @db.Uuid
+  tenantCustomer   TenantCustomer @relation(fields: [tenantCustomerId], references: [id])
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  lines StorageBandLine[]
+
+  @@index([tenantId])
+  @@map("storage_band_config")
+}
+
+model StorageBandLine {
+  id                  String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId            String            @db.Uuid
+  tenant              Tenant            @relation(fields: [tenantId], references: [id])
+  storageBandConfigId String            @db.Uuid
+  storageBandConfig   StorageBandConfig @relation(fields: [storageBandConfigId], references: [id])
+  bandFrom            Decimal           @db.Decimal(18, 4)
+  bandTo              Decimal?          @db.Decimal(18, 4)
+  rate                Decimal           @db.Decimal(18, 4)
+
+  @@index([tenantId])
+  @@map("storage_band_line")
+}
+
+enum NegativeStockLevel {
+  product
+  category
+  location
+}
+
+model NegativeStockPolicy {
+  id               String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId         String             @db.Uuid
+  tenant           Tenant             @relation(fields: [tenantId], references: [id])
+  level            NegativeStockLevel
+  refId            String
+  disallowNegative Boolean            @default(false)
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  @@unique([tenantId, level, refId])
+  @@index([tenantId])
+  @@map("negative_stock_policy")
+}
+
+enum ModeOfTransport {
+  sea
+  air
+  road
+  rail
+}
+
+enum ClearanceStage {
+  afs_received
+  pre_release
+  idec_issued
+  examination
+  delivered
+}
+
+model ShipmentClearance {
+  id                 String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId           String          @db.Uuid
+  tenant             Tenant          @relation(fields: [tenantId], references: [id])
+  caseFileId         String          @db.Uuid
+  caseFile           CaseFile        @relation(fields: [caseFileId], references: [id])
+  afsNumber          String
+  shippingFileNumber String?
+  poNumber           String?
+  coordinatorId      String?         @db.Uuid
+  coordinator        AppUser?        @relation(fields: [coordinatorId], references: [id])
+  awbBlNumber        String
+  pieceCount         Int?
+  containerCount20   Int             @default(0)
+  containerCount40   Int             @default(0)
+  weightKg           Decimal?        @db.Decimal(18, 4)
+  modeOfTransport    ModeOfTransport
+  deliveryLocation   String?
+  stage              ClearanceStage  @default(afs_received)
+  dateAfsReceived    DateTime?
+  datePreRelease     DateTime?
+  dateIdecIssued     DateTime?
+  dateExamination    DateTime?
+  dateDelivered      DateTime?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  stageHistory  ClearanceStageHistory[]
+  debitNotes    ShipmentDebitNote[]
+  statusRemarks ShipmentStatusRemark[]
+
+  @@unique([caseFileId, awbBlNumber])
+  @@index([tenantId])
+  @@map("shipment_clearance")
+}
+
+model ClearanceStageHistory {
+  id                  String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId            String            @db.Uuid
+  tenant              Tenant            @relation(fields: [tenantId], references: [id])
+  shipmentClearanceId String            @db.Uuid
+  shipmentClearance   ShipmentClearance @relation(fields: [shipmentClearanceId], references: [id])
+  fromStage           ClearanceStage?
+  toStage             ClearanceStage
+  changedBy           String            @db.Uuid
+  changedByUser       AppUser           @relation(fields: [changedBy], references: [id])
+  changedAt           DateTime          @default(now())
+  overrideReason      String?
+
+  @@index([tenantId])
+  @@map("clearance_stage_history")
+}
+
+model ShipmentDebitNote {
+  id                              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId                        String            @db.Uuid
+  tenant                          Tenant            @relation(fields: [tenantId], references: [id])
+  shipmentClearanceId             String            @db.Uuid
+  shipmentClearance               ShipmentClearance @relation(fields: [shipmentClearanceId], references: [id])
+  dnReference                     String
+  amount                          Decimal           @db.Decimal(18, 4)
+  currency                        String            @db.Char(3)
+  draftDnIssuedDate               DateTime?
+  incorporationLetterReceivedDate DateTime?
+  dnAssessmentReceivedDate        DateTime?
+  dnAdviceSentDate                DateTime?
+  dnPaidDate                      DateTime?
+  notes                           String?
+  createdAt                       DateTime          @default(now())
+  updatedAt                       DateTime          @updatedAt
+
+  @@index([tenantId])
+  @@map("shipment_debit_note")
+}
+
+model ShipmentStatusRemark {
+  id                  String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId            String            @db.Uuid
+  tenant              Tenant            @relation(fields: [tenantId], references: [id])
+  shipmentClearanceId String            @db.Uuid
+  shipmentClearance   ShipmentClearance @relation(fields: [shipmentClearanceId], references: [id])
+  remark              String
+  userId              String            @db.Uuid
+  user                AppUser           @relation(fields: [userId], references: [id])
+  remarkAt            DateTime          @default(now())
+
+  @@index([tenantId])
+  @@map("shipment_status_remark")
+}
+
+enum FrameAgreementStatus {
+  draft
+  active
+  closed
+}
+
+model FrameAgreement {
+  id            String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId      String               @db.Uuid
+  tenant        Tenant               @relation(fields: [tenantId], references: [id])
+  agreementNo   String
+  revisionNo    Int                  @default(0)
+  currency      String               @db.Char(3)
+  budgetCeiling Decimal              @db.Decimal(18, 4)
+  status        FrameAgreementStatus @default(draft)
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  customers    FrameAgreementCustomer[]
+  consumptions AgreementConsumption[]
+  caseFiles    CaseFile[]
+
+  @@unique([tenantId, agreementNo, revisionNo])
+  @@index([tenantId])
+  @@map("frame_agreement")
+}
+
+model FrameAgreementCustomer {
+  id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  frameAgreementId String         @db.Uuid
+  frameAgreement   FrameAgreement @relation(fields: [frameAgreementId], references: [id])
+  tenantCustomerId String         @db.Uuid
+  tenantCustomer   TenantCustomer @relation(fields: [tenantCustomerId], references: [id])
+
+  @@unique([frameAgreementId, tenantCustomerId])
+  @@map("frame_agreement_customer")
+}
+
+model AgreementConsumption {
+  id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId         String         @db.Uuid
+  tenant           Tenant         @relation(fields: [tenantId], references: [id])
+  frameAgreementId String         @db.Uuid
+  frameAgreement   FrameAgreement @relation(fields: [frameAgreementId], references: [id])
+  currency         String         @db.Char(3)
+  committed        Decimal        @default(0) @db.Decimal(18, 4)
+  invoiced         Decimal        @default(0) @db.Decimal(18, 4)
+  paid             Decimal        @default(0) @db.Decimal(18, 4)
+  updatedAt        DateTime       @updatedAt
+
+  @@unique([frameAgreementId, currency])
+  @@index([tenantId])
+  @@map("agreement_consumption")
+}
+
+enum AccountType {
+  asset
+  liability
+  equity
+  income
+  expense
+}
+
+model Account {
+  id        String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String      @db.Uuid
+  tenant    Tenant      @relation(fields: [tenantId], references: [id])
+  code      String
+  name      String
+  type      AccountType
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  journalLines JournalLine[]
+
+  @@unique([tenantId, code])
+  @@index([tenantId])
+  @@map("account")
+}
+
+model Journal {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String   @db.Uuid
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  code      String
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  entries JournalEntry[]
+
+  @@unique([tenantId, code])
+  @@index([tenantId])
+  @@map("journal")
+}
+
+model JournalEntry {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId   String    @db.Uuid
+  tenant     Tenant    @relation(fields: [tenantId], references: [id])
+  journalId  String    @db.Uuid
+  journal    Journal   @relation(fields: [journalId], references: [id])
+  date       DateTime
+  reference  String?
+  caseFileId String?   @db.Uuid
+  caseFile   CaseFile? @relation(fields: [caseFileId], references: [id])
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  lines JournalLine[]
+
+  @@index([tenantId])
+  @@map("journal_entry")
+}
+
+model JournalLine {
+  id                String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId          String       @db.Uuid
+  tenant            Tenant       @relation(fields: [tenantId], references: [id])
+  journalEntryId    String       @db.Uuid
+  journalEntry      JournalEntry @relation(fields: [journalEntryId], references: [id])
+  accountId         String       @db.Uuid
+  account           Account      @relation(fields: [accountId], references: [id])
+  debit             Decimal      @default(0) @db.Decimal(18, 4)
+  credit            Decimal      @default(0) @db.Decimal(18, 4)
+  currency          String       @db.Char(3)
+  analyticAccountId String?
+
+  @@index([tenantId])
+  @@map("journal_line")
+}
+
+enum PurchaseOrderState {
+  draft
+  confirmed
+  cancelled
+}
+
+model PurchaseOrder {
+  id                    String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId              String             @db.Uuid
+  tenant                Tenant             @relation(fields: [tenantId], references: [id])
+  caseFileId            String?            @db.Uuid
+  caseFile              CaseFile?          @relation(fields: [caseFileId], references: [id])
+  vendorId              String             @db.Uuid
+  vendor                TenantCustomer     @relation(fields: [vendorId], references: [id])
+  currency              String             @db.Char(3)
+  amount                Decimal            @db.Decimal(18, 4)
+  state                 PurchaseOrderState @default(draft)
+  managerSignedBy       String?            @db.Uuid
+  managerSignedByUser   AppUser?           @relation("PurchaseOrderManagerSigner", fields: [managerSignedBy], references: [id])
+  managerSignedOn       DateTime?
+  requesterSignedBy     String?            @db.Uuid
+  requesterSignedByUser AppUser?           @relation("PurchaseOrderRequesterSigner", fields: [requesterSignedBy], references: [id])
+  requesterSignedOn     DateTime?
+  readyForPayment       Boolean            @default(false)
+  isMarkedPaid          Boolean            @default(false)
+  paidBy                String?            @db.Uuid
+  paidByUser            AppUser?           @relation("PurchaseOrderPaidBy", fields: [paidBy], references: [id])
+  paidDate              DateTime?
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+
+  bills           Bill[]
+  casePoCostLocks CasePoCostLock[]
+
+  @@index([tenantId])
+  @@map("purchase_order")
+}
+
+enum SaleOrderState {
+  draft
+  confirmed
+  cancelled
+}
+
+model SaleOrder {
+  id                String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId          String         @db.Uuid
+  tenant            Tenant         @relation(fields: [tenantId], references: [id])
+  caseFileId        String?        @db.Uuid
+  caseFile          CaseFile?      @relation(fields: [caseFileId], references: [id])
+  tenantCustomerId  String         @db.Uuid
+  tenantCustomer    TenantCustomer @relation(fields: [tenantCustomerId], references: [id])
+  currency          String         @db.Char(3)
+  amount            Decimal        @db.Decimal(18, 4)
+  state             SaleOrderState @default(draft)
+  customerCode      String?
+  customerReference String?
+  customerProject   String?
+  internalReference String?
+  blNumber          String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  invoices Invoice[]
+
+  @@index([tenantId])
+  @@map("sale_order")
+}
+
+enum InvoiceState {
+  draft
+  posted
+  paid
+  cancelled
+}
+
+model Invoice {
+  id                String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId          String         @db.Uuid
+  tenant            Tenant         @relation(fields: [tenantId], references: [id])
+  caseFileId        String?        @db.Uuid
+  caseFile          CaseFile?      @relation(fields: [caseFileId], references: [id])
+  saleOrderId       String?        @db.Uuid
+  saleOrder         SaleOrder?     @relation(fields: [saleOrderId], references: [id])
+  tenantCustomerId  String         @db.Uuid
+  tenantCustomer    TenantCustomer @relation(fields: [tenantCustomerId], references: [id])
+  currency          String         @db.Char(3)
+  amount            Decimal        @db.Decimal(18, 4)
+  state             InvoiceState   @default(draft)
+  postedAt          DateTime?
+  customerCode      String?
+  customerReference String?
+  customerProject   String?
+  internalReference String?
+  blNumber          String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  casePoCostLocks CasePoCostLock[]
+  payments        Payment[]
+
+  @@index([tenantId])
+  @@map("invoice")
+}
+
+enum BillState {
+  draft
+  posted
+  paid
+  cancelled
+}
+
+model Bill {
+  id              String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId        String         @db.Uuid
+  tenant          Tenant         @relation(fields: [tenantId], references: [id])
+  purchaseOrderId String?        @db.Uuid
+  purchaseOrder   PurchaseOrder? @relation(fields: [purchaseOrderId], references: [id])
+  vendorId        String         @db.Uuid
+  vendor          TenantCustomer @relation(fields: [vendorId], references: [id])
+  currency        String         @db.Char(3)
+  amount          Decimal        @db.Decimal(18, 4)
+  state           BillState      @default(draft)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  payments Payment[]
+
+  @@index([tenantId])
+  @@map("bill")
+}
+
+enum PaymentDirection {
+  inbound
+  outbound
+}
+
+model Payment {
+  id                 String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId           String           @db.Uuid
+  tenant             Tenant           @relation(fields: [tenantId], references: [id])
+  direction          PaymentDirection
+  amount             Decimal          @db.Decimal(18, 4)
+  currency           String           @db.Char(3)
+  method             String
+  relatedInvoiceId   String?          @db.Uuid
+  relatedInvoice     Invoice?         @relation(fields: [relatedInvoiceId], references: [id])
+  relatedBillId      String?          @db.Uuid
+  relatedBill        Bill?            @relation(fields: [relatedBillId], references: [id])
+  isInternalTransfer Boolean          @default(false)
+  date               DateTime
+  createdAt          DateTime         @default(now())
+
+  @@index([tenantId])
+  @@map("payment")
+}
+
+model CasePoCostLock {
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId        String        @db.Uuid
+  tenant          Tenant        @relation(fields: [tenantId], references: [id])
+  caseFileId      String        @db.Uuid
+  caseFile        CaseFile      @relation(fields: [caseFileId], references: [id])
+  poId            String        @db.Uuid
+  po              PurchaseOrder @relation(fields: [poId], references: [id])
+  originalRate    Decimal       @db.Decimal(18, 8)
+  lockedRate      Decimal       @db.Decimal(18, 8)
+  lockedAt        DateTime      @default(now())
+  sourceInvoiceId String        @db.Uuid
+  sourceInvoice   Invoice       @relation(fields: [sourceInvoiceId], references: [id])
+
+  @@index([tenantId])
+  @@map("case_po_cost_lock")
+}
+
+model VendorProfitShareConfig {
+  id                String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId          String         @db.Uuid
+  tenant            Tenant         @relation(fields: [tenantId], references: [id])
+  vendorId          String         @db.Uuid
+  vendor            TenantCustomer @relation(fields: [vendorId], references: [id])
+  active            Boolean        @default(true)
+  profitSharePct    Decimal        @db.Decimal(5, 2)
+  withholdingTaxPct Decimal        @db.Decimal(5, 2)
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  @@index([tenantId])
+  @@map("vendor_profit_share_config")
+}
+
+model StaffLoan {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId     String   @db.Uuid
+  tenant       Tenant   @relation(fields: [tenantId], references: [id])
+  caseFileId   String   @db.Uuid
+  caseFile     CaseFile @relation(fields: [caseFileId], references: [id])
+  loanType     String
+  amount       Decimal  @db.Decimal(18, 4)
+  numPeriods   Int
+  periodLength String
+  startDate    DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  amortizationLines StaffLoanAmortizationLine[]
+
+  @@index([tenantId])
+  @@map("staff_loan")
+}
+
+model StaffLoanAmortizationLine {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId     String    @db.Uuid
+  tenant       Tenant    @relation(fields: [tenantId], references: [id])
+  staffLoanId  String    @db.Uuid
+  staffLoan    StaffLoan @relation(fields: [staffLoanId], references: [id])
+  periodNumber Int
+  dueDate      DateTime
+  amount       Decimal   @db.Decimal(18, 4)
+  paid         Boolean   @default(false)
+
+  @@index([tenantId])
+  @@map("staff_loan_amortization_line")
+}
+
+model CashAdvance {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId   String   @db.Uuid
+  tenant     Tenant   @relation(fields: [tenantId], references: [id])
+  caseFileId String   @db.Uuid
+  caseFile   CaseFile @relation(fields: [caseFileId], references: [id])
+  amount     Decimal  @db.Decimal(18, 4)
+  retired    Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  soeRetirements SoeRetirement[]
+
+  @@index([tenantId])
+  @@map("cash_advance")
+}
+
+model SoeRetirement {
+  id              String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId        String      @db.Uuid
+  tenant          Tenant      @relation(fields: [tenantId], references: [id])
+  cashAdvanceId   String      @db.Uuid
+  cashAdvance     CashAdvance @relation(fields: [cashAdvanceId], references: [id])
+  caseFileId      String      @db.Uuid
+  caseFile        CaseFile    @relation(fields: [caseFileId], references: [id])
+  lineDescription String
+  amountRequested Decimal     @db.Decimal(18, 4)
+  amountUsed      Decimal     @default(0) @db.Decimal(18, 4)
+  toRetire        Boolean     @default(false)
+  retired         Boolean     @default(false)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@index([tenantId])
+  @@map("soe_retirement")
+}
+
+enum PaymentScheduleStatus {
+  draft
+  exported
+  completed
+}
+
+model PaymentSchedule {
+  id            String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId      String                @db.Uuid
+  tenant        Tenant                @relation(fields: [tenantId], references: [id])
+  exportFileKey String?
+  bankContact   String?
+  status        PaymentScheduleStatus @default(draft)
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+
+  invoices PaymentScheduleInvoice[]
+
+  @@index([tenantId])
+  @@map("payment_schedule")
+}
+
+model PaymentScheduleInvoice {
+  id                String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  paymentScheduleId String          @db.Uuid
+  paymentSchedule   PaymentSchedule @relation(fields: [paymentScheduleId], references: [id])
+  invoiceId         String          @db.Uuid
+
+  @@unique([paymentScheduleId, invoiceId])
+  @@map("payment_schedule_invoice")
+}
+
+enum FxFallbackBehavior {
+  block
+  last_known_with_alert
+}
+
+model FxRatePolicy {
+  id               String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId         String             @db.Uuid
+  tenant           Tenant             @relation(fields: [tenantId], references: [id])
+  provider         String
+  stalenessHours   Int
+  fallbackBehavior FxFallbackBehavior
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  @@index([tenantId])
+  @@map("fx_rate_policy")
+}
+
+enum FleetAssetType {
+  truck
+  trailer
+  pickup
+  generator
+  forklift
+  other
+}
+
+enum FuelType {
+  petrol
+  diesel
+  electric
+  hybrid
+  none
+}
+
+enum OwnershipStatus {
+  owned
+  rented
+  sold
+}
+
+enum FleetAssetStatus {
+  available
+  booked
+  under_repair
+  sold
+}
+
+model FleetAsset {
+  id                    String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId              String           @db.Uuid
+  tenant                Tenant           @relation(fields: [tenantId], references: [id])
+  assetCode             String
+  assetType             FleetAssetType
+  make                  String?
+  model                 String?
+  year                  Int?
+  vinSerialNumber       String?
+  tankCapacity          Decimal?         @db.Decimal(10, 2)
+  fuelType              FuelType         @default(none)
+  garageLocation        String?
+  insuranceCompany      String?
+  insurancePolicyNumber String?
+  ownershipStatus       OwnershipStatus  @default(owned)
+  status                FleetAssetStatus @default(available)
+  lastOdometer          Decimal          @default(0) @db.Decimal(12, 2)
+  currentDriverId       String?          @db.Uuid
+  currentDriver         AppUser?         @relation(fields: [currentDriverId], references: [id])
+  analyticAccountId     String?
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+
+  fuelLogs      FleetAssetFuelLog[]
+  serviceLogs   FleetAssetServiceLog[]
+  expenseLogs   FleetAssetExpenseLog[]
+  driverHistory FleetAssetDriverHistory[]
+  budgets       FleetAssetBudget[]
+
+  @@unique([tenantId, assetCode])
+  @@index([tenantId])
+  @@map("fleet_asset")
+}
+
+model FleetAssetFuelLog {
+  id            String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId      String     @db.Uuid
+  tenant        Tenant     @relation(fields: [tenantId], references: [id])
+  assetId       String     @db.Uuid
+  asset         FleetAsset @relation(fields: [assetId], references: [id])
+  date          DateTime
+  cost          Decimal?   @db.Decimal(18, 4)
+  currency      String?    @db.Char(3)
+  odometer      Decimal    @db.Decimal(12, 2)
+  volume        Decimal    @db.Decimal(12, 2)
+  accountMoveId String?
+
+  @@index([tenantId])
+  @@map("fleet_asset_fuel_log")
+}
+
+enum FleetServiceType {
+  planned
+  unplanned
+}
+
+enum FleetServiceLogState {
+  in_progress
+  done
+}
+
+model FleetAssetServiceLog {
+  id            String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId      String               @db.Uuid
+  tenant        Tenant               @relation(fields: [tenantId], references: [id])
+  assetId       String               @db.Uuid
+  asset         FleetAsset           @relation(fields: [assetId], references: [id])
+  date          DateTime
+  cost          Decimal?             @db.Decimal(18, 4)
+  currency      String?              @db.Char(3)
+  serviceType   FleetServiceType
+  odometer      Decimal              @db.Decimal(12, 2)
+  location      String?
+  vendorId      String?              @db.Uuid
+  vendor        TenantCustomer?      @relation(fields: [vendorId], references: [id])
+  state         FleetServiceLogState @default(in_progress)
+  accountMoveId String?
+
+  @@index([tenantId])
+  @@map("fleet_asset_service_log")
+}
+
+enum FleetExpenseType {
+  toll
+  parking
+  fine
+  driver_fee
+  accident
+  other
+}
+
+model FleetAssetExpenseLog {
+  id            String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId      String           @db.Uuid
+  tenant        Tenant           @relation(fields: [tenantId], references: [id])
+  assetId       String           @db.Uuid
+  asset         FleetAsset       @relation(fields: [assetId], references: [id])
+  date          DateTime
+  cost          Decimal?         @db.Decimal(18, 4)
+  currency      String?          @db.Char(3)
+  expenseType   FleetExpenseType
+  description   String?
+  accountMoveId String?
+
+  @@index([tenantId])
+  @@map("fleet_asset_expense_log")
+}
+
+model FleetAssetDriverHistory {
+  id        String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String     @db.Uuid
+  tenant    Tenant     @relation(fields: [tenantId], references: [id])
+  assetId   String     @db.Uuid
+  asset     FleetAsset @relation(fields: [assetId], references: [id])
+  driverId  String     @db.Uuid
+  driver    AppUser    @relation(fields: [driverId], references: [id])
+  dateStart DateTime
+  dateEnd   DateTime?
+  notes     String?
+
+  @@index([tenantId])
+  @@map("fleet_asset_driver_history")
+}
+
+model FleetAssetBudget {
+  id                     String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId               String     @db.Uuid
+  tenant                 Tenant     @relation(fields: [tenantId], references: [id])
+  assetId                String     @db.Uuid
+  asset                  FleetAsset @relation(fields: [assetId], references: [id])
+  year                   Int
+  plannedServiceBudget   Decimal    @default(0) @db.Decimal(18, 4)
+  unplannedServiceBudget Decimal    @default(0) @db.Decimal(18, 4)
+  fuelBudget             Decimal    @default(0) @db.Decimal(18, 4)
+  otherExpenseBudget     Decimal    @default(0) @db.Decimal(18, 4)
+
+  @@unique([assetId, year])
+  @@index([tenantId])
+  @@map("fleet_asset_budget")
+}
+
+model FleetAccountingConfig {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId          String   @db.Uuid
+  tenant            Tenant   @relation(fields: [tenantId], references: [id])
+  expenseAccountId  String
+  clearingAccountId String
+  journalId         String
+  active            Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([tenantId])
+  @@map("fleet_accounting_config")
+}
+
+model DocumentFolder {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId       String           @db.Uuid
+  tenant         Tenant           @relation(fields: [tenantId], references: [id])
+  caseFileId     String?          @db.Uuid
+  caseFile       CaseFile?        @relation(fields: [caseFileId], references: [id])
+  parentFolderId String?          @db.Uuid
+  parentFolder   DocumentFolder?  @relation("DocumentFolderParent", fields: [parentFolderId], references: [id])
+  childFolders   DocumentFolder[] @relation("DocumentFolderParent")
+  name           String
+  recurrence     Json?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  documents Document[]
+
+  @@index([tenantId])
+  @@map("document_folder")
+}
+
+enum DocumentCategory {
+  packing_list
+  waybill_ack
+  invoice
+  po
+  other
+}
+
+model Document {
+  id         String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId   String           @db.Uuid
+  tenant     Tenant           @relation(fields: [tenantId], references: [id])
+  folderId   String?          @db.Uuid
+  folder     DocumentFolder?  @relation(fields: [folderId], references: [id])
+  caseFileId String?          @db.Uuid
+  caseFile   CaseFile?        @relation(fields: [caseFileId], references: [id])
+  category   DocumentCategory @default(other)
+  r2Key      String
+  fileName   String
+  uploadedAt DateTime         @default(now())
+
+  @@index([tenantId])
+  @@map("document")
+}
+
+enum GeneratedDocumentType {
+  waybill
+  work_instruction
+  po_bill
+  gate_pass
+  approval_print
+}
+
+model GeneratedDocument {
+  id          String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId    String                @db.Uuid
+  tenant      Tenant                @relation(fields: [tenantId], references: [id])
+  type        GeneratedDocumentType
+  caseFileId  String?               @db.Uuid
+  caseFile    CaseFile?             @relation(fields: [caseFileId], references: [id])
+  r2Key       String
+  qrPayload   String?
+  generatedAt DateTime              @default(now())
+
+  @@index([tenantId])
+  @@map("generated_document")
+}
+
+enum NotificationChannel {
+  email
+  sms
+  push
+  in_app
+}
+
+enum NotificationStatus {
+  pending
+  sent
+  failed
+}
+
+model NotificationLog {
+  id        String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String              @db.Uuid
+  tenant    Tenant              @relation(fields: [tenantId], references: [id])
+  channel   NotificationChannel
+  recipient String
+  template  String
+  status    NotificationStatus  @default(pending)
+  sentAt    DateTime?
+  createdAt DateTime            @default(now())
+
+  @@index([tenantId])
+  @@map("notification_log")
+}
+
+model SharePointExportConfig {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId     String   @db.Uuid
+  tenant       Tenant   @relation(fields: [tenantId], references: [id])
+  clientId     String
+  clientSecret String
+  siteHostname String
+  sitePath     String
+  driveName    String
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([tenantId])
+  @@map("sharepoint_export_config")
+}
+
+enum DocumentExportStatus {
+  success
+  failed
+}
+
+model DocumentExportLog {
+  id            String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId      String               @db.Uuid
+  tenant        Tenant               @relation(fields: [tenantId], references: [id])
+  userId        String               @db.Uuid
+  user          AppUser              @relation(fields: [userId], references: [id])
+  exportDate    DateTime             @default(now())
+  caseFileId    String?              @db.Uuid
+  caseFile      CaseFile?            @relation(fields: [caseFileId], references: [id])
+  folderId      String?              @db.Uuid
+  destination   String
+  documentCount Int
+  status        DocumentExportStatus
+  errorMessage  String?
+
+  @@index([tenantId])
+  @@map("document_export_log")
+}
+
+model Plan {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name               String
+  baseFee            Decimal  @db.Decimal(18, 4)
+  perShipmentRate    Decimal  @db.Decimal(18, 4)
+  perStorageUnitRate Decimal  @db.Decimal(18, 4)
+  currency           String   @db.Char(3)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  subscriptions TenantSubscription[]
+
+  @@map("plan")
+}
+
+model TenantSubscription {
+  id                      String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId                String   @db.Uuid
+  tenant                  Tenant   @relation(fields: [tenantId], references: [id])
+  planId                  String   @db.Uuid
+  plan                    Plan     @relation(fields: [planId], references: [id])
+  cycleAnchor             DateTime
+  paymentAuthorizationRef String?
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  @@index([tenantId])
+  @@map("tenant_subscription")
+}
+
+enum UsageMeter {
+  shipment
+  storage
+}
+
+model UsageEvent {
+  id             String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId       String     @db.Uuid
+  tenant         Tenant     @relation(fields: [tenantId], references: [id])
+  meter          UsageMeter
+  quantity       Decimal    @db.Decimal(18, 4)
+  sourceRef      String
+  idempotencyKey String     @unique
+  createdAt      DateTime   @default(now())
+
+  @@index([tenantId])
+  @@map("usage_event")
+}
+
+model UsagePeriodAggregate {
+  id            String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId      String     @db.Uuid
+  tenant        Tenant     @relation(fields: [tenantId], references: [id])
+  periodStart   DateTime
+  periodEnd     DateTime
+  meter         UsageMeter
+  totalQuantity Decimal    @db.Decimal(18, 4)
+
+  @@unique([tenantId, periodStart, periodEnd, meter])
+  @@map("usage_period_aggregate")
+}
+
+enum PlatformInvoiceStatus {
+  draft
+  issued
+  paid
+  failed
+}
+
+model PlatformInvoice {
+  id          String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId    String                @db.Uuid
+  tenant      Tenant                @relation(fields: [tenantId], references: [id])
+  periodStart DateTime
+  periodEnd   DateTime
+  amount      Decimal               @db.Decimal(18, 4)
+  currency    String                @db.Char(3)
+  status      PlatformInvoiceStatus @default(draft)
+  issuedAt    DateTime?
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+
+  collectionAttempts CollectionAttempt[]
+
+  @@index([tenantId])
+  @@map("platform_invoice")
+}
+
+enum CollectionAttemptStatus {
+  pending
+  succeeded
+  failed
+}
+
+model CollectionAttempt {
+  id                String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId          String                  @db.Uuid
+  tenant            Tenant                  @relation(fields: [tenantId], references: [id])
+  platformInvoiceId String                  @db.Uuid
+  platformInvoice   PlatformInvoice         @relation(fields: [platformInvoiceId], references: [id])
+  attemptedAt       DateTime                @default(now())
+  status            CollectionAttemptStatus
+  providerRef       String?
+  errorMessage      String?
+
+  @@index([tenantId])
+  @@map("collection_attempt")
+}
