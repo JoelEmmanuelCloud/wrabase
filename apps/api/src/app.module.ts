@@ -40,6 +40,7 @@ import { StaffLoansModule } from "./staff-loans/staff-loans.module";
 import { CashAdvancesModule } from "./cash-advances/cash-advances.module";
 import { PaymentSchedulesModule } from "./payment-schedules/payment-schedules.module";
 import { FxPolicyModule } from "./fx-policy/fx-policy.module";
+import { ReportsModule } from "./reports/reports.module";
 
 @Module({
   imports: [
@@ -83,6 +84,7 @@ import { FxPolicyModule } from "./fx-policy/fx-policy.module";
     CashAdvancesModule,
     PaymentSchedulesModule,
     FxPolicyModule,
+    ReportsModule,
   ],
 })
 export class AppModule implements NestModule {

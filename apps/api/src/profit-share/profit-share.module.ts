@@ -6,5 +6,6 @@ import { ProfitShareReportService } from "./profit-share-report.service";
 @Module({
   controllers: [ProfitShareConfigController, ProfitShareReportController],
   providers: [ProfitShareConfigService, ProfitShareReportService],
+  exports: [ProfitShareReportService],
 })
 export class ProfitShareModule {}
