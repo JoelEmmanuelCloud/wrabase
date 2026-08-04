@@ -1,6 +1,6 @@
 import { Injectable, NestMiddleware, UnauthorizedException } from "@nestjs/common";
 import { NextFunction, Request, Response } from "express";
-import { withTenant } from "@wrabase/db";
+import { prisma, withTenant } from "@wrabase/db";
 import { requestContextStorage, RequestContext } from "../common/request-context";
 import { SESSION_COOKIE_NAME, verifySession } from "./session";
 import { parseApiKeyTenantId, verifyApiKey } from "./api-key";
@@ -15,13 +15,24 @@ export class AuthMiddleware implements NestMiddleware {
       const authHeader = req.header("authorization");
       context = authHeader?.startsWith("Bearer ")
         ? await this.authenticateApiKey(authHeader.slice("Bearer ".length))
-        : this.authenticateSession(req);
-    } catch {
+        : await this.authenticateSession(req);
+      await this.assertTenantActive(context.tenantId);
+    } catch (error) {
+      if (error instanceof UnauthorizedException) {
+        throw error;
+      }
       throw new UnauthorizedException("Not authenticated");
     }
 
     (req as AuthedRequest).authContext = context;
     requestContextStorage.run(context, () => next());
+  }
+
+  private async assertTenantActive(tenantId: string): Promise<void> {
+    const tenant = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { status: true } });
+    if (!tenant || tenant.status !== "active") {
+      throw new UnauthorizedException("Tenant account is suspended");
+    }
   }
 
   private authenticateSession(req: Request): RequestContext {

@@ -41,6 +41,7 @@ import { CashAdvancesModule } from "./cash-advances/cash-advances.module";
 import { PaymentSchedulesModule } from "./payment-schedules/payment-schedules.module";
 import { FxPolicyModule } from "./fx-policy/fx-policy.module";
 import { ReportsModule } from "./reports/reports.module";
+import { PlatformBillingModule } from "./platform-billing/platform-billing.module";
 
 @Module({
   imports: [
@@ -85,6 +86,7 @@ import { ReportsModule } from "./reports/reports.module";
     PaymentSchedulesModule,
     FxPolicyModule,
     ReportsModule,
+    PlatformBillingModule,
   ],
 })
 export class AppModule implements NestModule {
@@ -100,6 +102,7 @@ export class AppModule implements NestModule {
         { path: "support-grants", method: RequestMethod.GET },
         { path: "support-grants", method: RequestMethod.POST },
         { path: "support-grants/:id", method: RequestMethod.DELETE },
+        { path: "platform/(.*)", method: RequestMethod.ALL },
       )
       .forRoutes("*");
   }
