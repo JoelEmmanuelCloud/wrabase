@@ -16,6 +16,19 @@ import { CasesModule } from "./cases/cases.module";
 import { WorkInstructionsModule } from "./work-instructions/work-instructions.module";
 import { LookupsModule } from "./lookups/lookups.module";
 import { PaymentQueueModule } from "./payment-queue/payment-queue.module";
+import { LocationsModule } from "./locations/locations.module";
+import { NegativeStockPoliciesModule } from "./negative-stock-policies/negative-stock-policies.module";
+import { PickingsModule } from "./pickings/pickings.module";
+import { StockModule } from "./stock/stock.module";
+import { DispatchAuditsModule } from "./dispatch-audits/dispatch-audits.module";
+import { PutawayModule } from "./putaway/putaway.module";
+import { ShipmentGroupsModule } from "./shipment-groups/shipment-groups.module";
+import { PrepaidStorageModule } from "./prepaid-storage/prepaid-storage.module";
+import { StorageBandsModule } from "./storage-bands/storage-bands.module";
+import { StorageReportModule } from "./storage-report/storage-report.module";
+import { WarehouseModule } from "./warehouse/warehouse.module";
+import { ShipmentClearancesModule } from "./shipment-clearances/shipment-clearances.module";
+import { FleetAssetsModule } from "./fleet-assets/fleet-assets.module";
 
 @Module({
   imports: [
@@ -35,6 +48,19 @@ import { PaymentQueueModule } from "./payment-queue/payment-queue.module";
     WorkInstructionsModule,
     LookupsModule,
     PaymentQueueModule,
+    LocationsModule,
+    NegativeStockPoliciesModule,
+    PickingsModule,
+    StockModule,
+    DispatchAuditsModule,
+    PutawayModule,
+    ShipmentGroupsModule,
+    PrepaidStorageModule,
+    StorageBandsModule,
+    StorageReportModule,
+    WarehouseModule,
+    ShipmentClearancesModule,
+    FleetAssetsModule,
   ],
 })
 export class AppModule implements NestModule {
