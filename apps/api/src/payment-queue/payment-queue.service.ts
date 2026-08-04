@@ -9,8 +9,12 @@ export class PaymentQueueService {
 
   list(query: ListPaymentQueueDto) {
     if (query.type === "po") {
-      throw new BadRequestException(
-        "Purchase-order payment queue is not available until the Finance service ships purchase order creation",
+      return this.tenantPrisma.run((tx) =>
+        tx.purchaseOrder.findMany({
+          where: { readyForPayment: true, isMarkedPaid: false },
+          include: { vendor: true, caseFile: true },
+          orderBy: { requesterSignedOn: "asc" },
+        }),
       );
     }
     return this.tenantPrisma.run((tx) =>
@@ -33,16 +37,30 @@ export class PaymentQueueService {
     }
     return this.tenantPrisma.run(async (tx) => {
       const caseFile = await tx.caseFile.findUnique({ where: { id } });
-      if (!caseFile) {
-        throw new NotFoundException("Case not found");
+      if (caseFile) {
+        if (!caseFile.readyForPayment) {
+          throw new BadRequestException("Case is not ready for payment");
+        }
+        if (caseFile.isMarkedPaid) {
+          throw new BadRequestException("Case has already been marked paid");
+        }
+        return tx.caseFile.update({
+          where: { id },
+          data: { isMarkedPaid: true, paidBy: userId, paidDate: new Date() },
+        });
       }
-      if (!caseFile.readyForPayment) {
-        throw new BadRequestException("Case is not ready for payment");
+
+      const purchaseOrder = await tx.purchaseOrder.findUnique({ where: { id } });
+      if (!purchaseOrder) {
+        throw new NotFoundException("Payment queue item not found");
       }
-      if (caseFile.isMarkedPaid) {
-        throw new BadRequestException("Case has already been marked paid");
+      if (!purchaseOrder.readyForPayment) {
+        throw new BadRequestException("Purchase order is not ready for payment");
       }
-      return tx.caseFile.update({
+      if (purchaseOrder.isMarkedPaid) {
+        throw new BadRequestException("Purchase order has already been marked paid");
+      }
+      return tx.purchaseOrder.update({
         where: { id },
         data: { isMarkedPaid: true, paidBy: userId, paidDate: new Date() },
       });

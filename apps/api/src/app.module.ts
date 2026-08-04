@@ -29,6 +29,17 @@ import { StorageReportModule } from "./storage-report/storage-report.module";
 import { WarehouseModule } from "./warehouse/warehouse.module";
 import { ShipmentClearancesModule } from "./shipment-clearances/shipment-clearances.module";
 import { FleetAssetsModule } from "./fleet-assets/fleet-assets.module";
+import { FrameAgreementsModule } from "./frame-agreements/frame-agreements.module";
+import { PurchaseOrdersModule } from "./purchase-orders/purchase-orders.module";
+import { SaleOrdersModule } from "./sale-orders/sale-orders.module";
+import { InvoicesModule } from "./invoices/invoices.module";
+import { BillsModule } from "./bills/bills.module";
+import { PaymentsModule } from "./payments/payments.module";
+import { ProfitShareModule } from "./profit-share/profit-share.module";
+import { StaffLoansModule } from "./staff-loans/staff-loans.module";
+import { CashAdvancesModule } from "./cash-advances/cash-advances.module";
+import { PaymentSchedulesModule } from "./payment-schedules/payment-schedules.module";
+import { FxPolicyModule } from "./fx-policy/fx-policy.module";
 
 @Module({
   imports: [
@@ -61,6 +72,17 @@ import { FleetAssetsModule } from "./fleet-assets/fleet-assets.module";
     WarehouseModule,
     ShipmentClearancesModule,
     FleetAssetsModule,
+    FrameAgreementsModule,
+    PurchaseOrdersModule,
+    SaleOrdersModule,
+    InvoicesModule,
+    BillsModule,
+    PaymentsModule,
+    ProfitShareModule,
+    StaffLoansModule,
+    CashAdvancesModule,
+    PaymentSchedulesModule,
+    FxPolicyModule,
   ],
 })
 export class AppModule implements NestModule {
