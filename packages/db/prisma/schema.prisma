@@ -36,6 +36,7 @@ model Tenant {
   StageDocumentRequirement  StageDocumentRequirement[]
   StageInvoiceRequirement   StageInvoiceRequirement[]
   SubStage                  SubStage[]
+  SubStageApproval          SubStageApproval[]
   CaseFile                  CaseFile[]
   CaseFollower              CaseFollower[]
   RequestLine               RequestLine[]
@@ -174,6 +175,7 @@ model AppUser {
   FleetAsset                       FleetAsset[]
   FleetAssetDriverHistory          FleetAssetDriverHistory[]
   DocumentExportLog                DocumentExportLog[]
+  SubStageApproval                 SubStageApproval[]
 
   @@unique([tenantId, authUserId])
   @@index([tenantId])
@@ -397,6 +399,8 @@ model StageDocumentRequirement {
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
 
+  satisfyingAttachments CaseAttachment[]
+
   @@index([tenantId])
   @@map("stage_document_requirement")
 }
@@ -412,6 +416,8 @@ model StageInvoiceRequirement {
   description String
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+
+  satisfyingInvoices Invoice[]
 
   @@index([tenantId])
   @@map("stage_invoice_requirement")
@@ -431,9 +437,28 @@ model SubStage {
   approvers            StageApprover[]
   documentRequirements StageDocumentRequirement[]
   invoiceRequirements  StageInvoiceRequirement[]
+  approvals            SubStageApproval[]
 
   @@index([tenantId])
   @@map("sub_stage")
+}
+
+model SubStageApproval {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId     String   @db.Uuid
+  tenant       Tenant   @relation(fields: [tenantId], references: [id])
+  caseFileId   String   @db.Uuid
+  caseFile     CaseFile @relation(fields: [caseFileId], references: [id])
+  subStageId   String   @db.Uuid
+  subStage     SubStage @relation(fields: [subStageId], references: [id])
+  approvedBy   String   @db.Uuid
+  approvedByUser AppUser @relation(fields: [approvedBy], references: [id])
+  approvedAt   DateTime @default(now())
+  comment      String?
+
+  @@unique([caseFileId, subStageId])
+  @@index([tenantId])
+  @@map("sub_stage_approval")
 }
 
 enum CaseFileState {
@@ -513,6 +538,7 @@ model CaseFile {
   generatedDocuments GeneratedDocument[]
   journalEntries     JournalEntry[]
   documentExportLogs DocumentExportLog[]
+  subStageApprovals  SubStageApproval[]
 
   @@unique([tenantId, code])
   @@index([tenantId])
@@ -568,18 +594,21 @@ model ConsignmentDetail {
 }
 
 model CaseAttachment {
-  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId       String   @db.Uuid
-  tenant         Tenant   @relation(fields: [tenantId], references: [id])
-  caseFileId     String   @db.Uuid
-  caseFile       CaseFile @relation(fields: [caseFileId], references: [id])
+  id             String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId       String                    @db.Uuid
+  tenant         Tenant                    @relation(fields: [tenantId], references: [id])
+  caseFileId     String                    @db.Uuid
+  caseFile       CaseFile                  @relation(fields: [caseFileId], references: [id])
+  requirementId  String?                   @db.Uuid
+  requirement    StageDocumentRequirement? @relation(fields: [requirementId], references: [id])
   r2Key          String
   fileName       String
-  uploadedBy     String   @db.Uuid
-  uploadedByUser AppUser  @relation(fields: [uploadedBy], references: [id])
-  uploadedAt     DateTime @default(now())
+  uploadedBy     String                    @db.Uuid
+  uploadedByUser AppUser                   @relation(fields: [uploadedBy], references: [id])
+  uploadedAt     DateTime                  @default(now())
 
   @@index([tenantId])
+  @@index([requirementId])
   @@map("case_attachment")
 }
 
@@ -1351,28 +1380,31 @@ model Invoice {
   id                String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenantId          String         @db.Uuid
   tenant            Tenant         @relation(fields: [tenantId], references: [id])
-  caseFileId        String?        @db.Uuid
-  caseFile          CaseFile?      @relation(fields: [caseFileId], references: [id])
-  saleOrderId       String?        @db.Uuid
-  saleOrder         SaleOrder?     @relation(fields: [saleOrderId], references: [id])
-  tenantCustomerId  String         @db.Uuid
-  tenantCustomer    TenantCustomer @relation(fields: [tenantCustomerId], references: [id])
-  currency          String         @db.Char(3)
-  amount            Decimal        @db.Decimal(18, 4)
-  state             InvoiceState   @default(draft)
+  caseFileId        String?                  @db.Uuid
+  caseFile          CaseFile?                @relation(fields: [caseFileId], references: [id])
+  saleOrderId       String?                  @db.Uuid
+  saleOrder         SaleOrder?               @relation(fields: [saleOrderId], references: [id])
+  tenantCustomerId  String                   @db.Uuid
+  tenantCustomer    TenantCustomer           @relation(fields: [tenantCustomerId], references: [id])
+  requirementId     String?                  @db.Uuid
+  requirement       StageInvoiceRequirement? @relation(fields: [requirementId], references: [id])
+  currency          String                   @db.Char(3)
+  amount            Decimal                  @db.Decimal(18, 4)
+  state             InvoiceState             @default(draft)
   postedAt          DateTime?
   customerCode      String?
   customerReference String?
   customerProject   String?
   internalReference String?
   blNumber          String?
-  createdAt         DateTime       @default(now())
-  updatedAt         DateTime       @updatedAt
+  createdAt         DateTime                 @default(now())
+  updatedAt         DateTime                 @updatedAt
 
   casePoCostLocks CasePoCostLock[]
   payments        Payment[]
 
   @@index([tenantId])
+  @@index([requirementId])
   @@map("invoice")
 }
 
