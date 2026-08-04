@@ -11,6 +11,11 @@ import { UsersModule } from "./users/users.module";
 import { TenantCustomersModule } from "./tenant-customers/tenant-customers.module";
 import { ApiKeysModule } from "./api-keys/api-keys.module";
 import { SupportGrantsModule } from "./support-grants/support-grants.module";
+import { WorkflowTemplatesModule } from "./workflow-templates/workflow-templates.module";
+import { CasesModule } from "./cases/cases.module";
+import { WorkInstructionsModule } from "./work-instructions/work-instructions.module";
+import { LookupsModule } from "./lookups/lookups.module";
+import { PaymentQueueModule } from "./payment-queue/payment-queue.module";
 
 @Module({
   imports: [
@@ -25,6 +30,11 @@ import { SupportGrantsModule } from "./support-grants/support-grants.module";
     TenantCustomersModule,
     ApiKeysModule,
     SupportGrantsModule,
+    WorkflowTemplatesModule,
+    CasesModule,
+    WorkInstructionsModule,
+    LookupsModule,
+    PaymentQueueModule,
   ],
 })
 export class AppModule implements NestModule {
