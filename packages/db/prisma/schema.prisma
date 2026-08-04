@@ -104,6 +104,8 @@ model Tenant {
   UsagePeriodAggregate      UsagePeriodAggregate[]
   PlatformInvoice           PlatformInvoice[]
   CollectionAttempt         CollectionAttempt[]
+  IdempotentRequest         IdempotentRequest[]
+  DispatchLine              DispatchLine[]
 
   @@map("tenant")
 }
@@ -831,10 +833,12 @@ model Picking {
   createdAt        DateTime         @default(now())
   updatedAt        DateTime         @updatedAt
 
-  storedItems       StoredItem[]
-  dispatchAudits    DispatchAudit[]
-  sourcesAsDispatch PickingSource[] @relation("DispatchPicking")
-  sourcesAsReceipt  PickingSource[] @relation("ReceiptPicking")
+  storedItems         StoredItem[]
+  dispatchAudits      DispatchAudit[]
+  sourcesAsDispatch   PickingSource[] @relation("DispatchPicking")
+  sourcesAsReceipt    PickingSource[] @relation("ReceiptPicking")
+  dispatchLinesAsDispatch DispatchLine[] @relation("DispatchLinePicking")
+  dispatchLinesAsReceipt  DispatchLine[] @relation("DispatchLineReceipt")
 
   @@index([tenantId])
   @@map("picking")
@@ -849,6 +853,22 @@ model PickingSource {
 
   @@unique([dispatchPickingId, receiptPickingId])
   @@map("picking_source")
+}
+
+model DispatchLine {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId          String   @db.Uuid
+  tenant            Tenant   @relation(fields: [tenantId], references: [id])
+  dispatchPickingId String   @db.Uuid
+  dispatchPicking   Picking  @relation("DispatchLinePicking", fields: [dispatchPickingId], references: [id])
+  receiptPickingId  String   @db.Uuid
+  receiptPicking    Picking  @relation("DispatchLineReceipt", fields: [receiptPickingId], references: [id])
+  productId         String
+  qtyRequested      Decimal  @db.Decimal(18, 4)
+  createdAt         DateTime @default(now())
+
+  @@index([tenantId])
+  @@map("dispatch_line")
 }
 
 enum ZoneType {
@@ -931,6 +951,21 @@ model DispatchAudit {
 
   @@index([tenantId])
   @@map("dispatch_audit")
+}
+
+model IdempotentRequest {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId     String   @db.Uuid
+  tenant       Tenant   @relation(fields: [tenantId], references: [id])
+  endpoint     String
+  key          String
+  statusCode   Int
+  responseBody Json
+  createdAt    DateTime @default(now())
+
+  @@unique([tenantId, endpoint, key])
+  @@index([tenantId])
+  @@map("idempotent_request")
 }
 
 enum PutawayState {
