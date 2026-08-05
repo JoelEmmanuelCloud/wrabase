@@ -26,7 +26,7 @@ export function createSlaAlertWorker(connection: ConnectionOptions): Worker {
           });
           for (const caseFile of cases) {
             const status = computeSlaStatus(caseFile.currentStage, caseFile.stageInstances[0] ?? null);
-            if (status !== "red") {
+            if (status !== "red" || !caseFile.requesterUserId) {
               continue;
             }
             await tx.notificationLog.create({

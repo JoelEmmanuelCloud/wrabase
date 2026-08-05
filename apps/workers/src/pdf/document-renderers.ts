@@ -15,11 +15,11 @@ async function renderCaseHeader(doc: PDFKit.PDFDocument, title: string, caseFile
 export async function renderWaybill(tx: PrismaClient, caseFileId: string): Promise<{ pdf: Buffer; qrPayload?: string }> {
   const caseFile = await tx.caseFile.findUniqueOrThrow({
     where: { id: caseFileId },
-    include: { requesterUser: true, tenantCustomer: true, branch: true },
+    include: { requesterUser: true, portalRequester: true, tenantCustomer: true, branch: true },
   });
   const pdf = await renderPdf((doc) => {
     void renderCaseHeader(doc, "Waybill", caseFile);
-    doc.text(`Requester: ${caseFile.requesterUser.name}`);
+    doc.text(`Requester: ${caseFile.requesterUser?.name ?? caseFile.portalRequester?.email ?? "N/A"}`);
     doc.text(`Customer: ${caseFile.tenantCustomer?.name ?? "N/A"}`);
     doc.text(`Branch: ${caseFile.branch?.name ?? "N/A"}`);
     doc.text(`BL Number: ${caseFile.blNumber ?? "N/A"}`);

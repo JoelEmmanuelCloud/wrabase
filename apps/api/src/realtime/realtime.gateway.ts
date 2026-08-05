@@ -2,6 +2,7 @@ import { Logger } from "@nestjs/common";
 import { OnGatewayConnection, OnGatewayDisconnect, WebSocketGateway, WebSocketServer } from "@nestjs/websockets";
 import { Server, Socket } from "socket.io";
 import { SESSION_COOKIE_NAME, verifySession } from "../auth/session";
+import { PORTAL_SESSION_COOKIE_NAME, verifyPortalSession } from "../auth/portal-session";
 
 interface SocketContext {
   tenantId: string;
@@ -55,6 +56,12 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
   private resolveContext(client: Socket): SocketContext {
     const authToken = client.handshake.auth?.token as string | undefined;
     const cookieHeader = client.handshake.headers.cookie;
+    const portalToken = this.extractCookie(cookieHeader, PORTAL_SESSION_COOKIE_NAME);
+    if (portalToken) {
+      const claims = verifyPortalSession(portalToken);
+      return { tenantId: claims.tenantId, tenantCustomerId: claims.tenantCustomerId };
+    }
+
     const token = this.extractCookie(cookieHeader, SESSION_COOKIE_NAME) ?? authToken;
     if (!token) {
       throw new Error("Missing session");

@@ -106,6 +106,7 @@ model Tenant {
   CollectionAttempt         CollectionAttempt[]
   IdempotentRequest         IdempotentRequest[]
   DispatchLine              DispatchLine[]
+  PortalInvite              PortalInvite[]
 
   @@map("tenant")
 }
@@ -178,6 +179,7 @@ model AppUser {
   FleetAssetDriverHistory          FleetAssetDriverHistory[]
   DocumentExportLog                DocumentExportLog[]
   SubStageApproval                 SubStageApproval[]
+  PortalInvitesSent                PortalInvite[]
 
   @@unique([tenantId, authUserId])
   @@index([tenantId])
@@ -232,6 +234,7 @@ model TenantCustomer {
   Bill                    Bill[]
   VendorProfitShareConfig VendorProfitShareConfig[]
   FleetAssetServiceLog    FleetAssetServiceLog[]
+  PortalInvite            PortalInvite[]
 
   @@index([tenantId])
   @@map("tenant_customer")
@@ -248,9 +251,29 @@ model TenantCustomerUser {
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
 
+  portalRequestedCaseFiles CaseFile[]
+
   @@unique([tenantId, authUserId])
   @@index([tenantId])
   @@map("tenant_customer_user")
+}
+
+model PortalInvite {
+  id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId         String         @db.Uuid
+  tenant           Tenant         @relation(fields: [tenantId], references: [id])
+  tenantCustomerId String         @db.Uuid
+  tenantCustomer   TenantCustomer @relation(fields: [tenantCustomerId], references: [id])
+  email            String
+  invitedByUserId  String         @db.Uuid
+  invitedByUser    AppUser        @relation(fields: [invitedByUserId], references: [id])
+  expiresAt        DateTime
+  acceptedAt       DateTime?
+  createdAt        DateTime       @default(now())
+
+  @@unique([tenantId, tenantCustomerId, email])
+  @@index([tenantId])
+  @@map("portal_invite")
 }
 
 model ApiKey {
@@ -481,8 +504,11 @@ model CaseFile {
   template             WorkflowTemplate @relation(fields: [templateId], references: [id])
   currentStageId       String?          @db.Uuid
   currentStage         Stage?           @relation(fields: [currentStageId], references: [id])
-  requesterUserId      String           @db.Uuid
-  requesterUser        AppUser          @relation("CaseFileRequester", fields: [requesterUserId], references: [id])
+  requesterUserId      String?          @db.Uuid
+  requesterUser        AppUser?         @relation("CaseFileRequester", fields: [requesterUserId], references: [id])
+  portalRequesterId    String?          @db.Uuid
+  portalRequester      TenantCustomerUser? @relation(fields: [portalRequesterId], references: [id])
+  originatedByPortal   Boolean          @default(false)
   departmentId         String?          @db.Uuid
   department           Department?      @relation(fields: [departmentId], references: [id])
   branchId             String?          @db.Uuid
