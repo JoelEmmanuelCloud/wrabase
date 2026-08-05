@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { TenantPrismaService } from "../prisma/tenant-prisma.service";
 import { getRequestContext } from "../common/request-context";
 import { CreateDepartmentDto } from "./dto/create-department.dto";
@@ -21,11 +21,18 @@ export class DepartmentsService {
   }
 
   create(dto: CreateDepartmentDto) {
-    const { tenantId } = getRequestContext();
+    const { tenantId, role } = getRequestContext();
+    if (role !== "admin") {
+      throw new ForbiddenException("Only an admin can create departments");
+    }
     return this.tenantPrisma.run((tx) => tx.department.create({ data: { tenantId, ...dto } }));
   }
 
   async update(id: string, dto: UpdateDepartmentDto) {
+    const { role } = getRequestContext();
+    if (role !== "admin") {
+      throw new ForbiddenException("Only an admin can update departments");
+    }
     await this.getById(id);
     return this.tenantPrisma.run((tx) => tx.department.update({ where: { id }, data: dto }));
   }
