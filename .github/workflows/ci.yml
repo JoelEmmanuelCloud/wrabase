@@ -35,7 +35,21 @@ jobs:
           --health-retries 10
 
     env:
-      DATABASE_URL: postgresql://wrabase:wrabase_dev_password@localhost:5432/wrabase?schema=public
+      DATABASE_URL: postgresql://wrabase_app:wrabase_app_dev_password@localhost:5432/wrabase?schema=public
+      TEST_OWNER_DATABASE_URL: postgresql://wrabase:wrabase_dev_password@localhost:5432/wrabase
+      REDIS_URL: redis://localhost:6379
+      SESSION_JWT_SECRET: dev-only-session-secret-change-me
+      PLATFORM_PROVISION_KEY: dev-only-platform-key-change-me
+      WORKOS_API_KEY: sk_dev_placeholder_replace_with_real_workos_key
+      WORKOS_CLIENT_ID: client_dev_placeholder_replace_with_real_workos_client_id
+      API_PORT: 4000
+      API_PUBLIC_URL: http://localhost:4000
+      WEB_APP_URL: http://localhost:3000
+      NODE_ENV: development
+
+    # DATABASE_URL above is the RLS-restricted app role, matching production and
+    # apps/api/.env.example. Prisma migrations need DDL privileges the app role
+    # deliberately doesn't have, so that one step overrides to the owner role.
 
     steps:
       - uses: actions/checkout@v4
@@ -54,6 +68,8 @@ jobs:
         run: pnpm db:generate
 
       - name: Apply database migrations
+        env:
+          DATABASE_URL: postgresql://wrabase:wrabase_dev_password@localhost:5432/wrabase?schema=public
         run: pnpm db:migrate:deploy
 
       - name: Lint
@@ -64,6 +80,9 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+      - name: Test
+        run: pnpm test
 
       - name: RLS cross-tenant smoke test
         env:
