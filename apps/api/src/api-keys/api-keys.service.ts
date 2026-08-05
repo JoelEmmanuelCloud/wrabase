@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { TenantPrismaService } from "../prisma/tenant-prisma.service";
 import { getRequestContext } from "../common/request-context";
 import { generateApiKey } from "../auth/api-key";
@@ -9,8 +9,10 @@ export class ApiKeysService {
   constructor(private readonly tenantPrisma: TenantPrismaService) {}
 
   list() {
+    const { userId, role } = getRequestContext();
     return this.tenantPrisma.run((tx) =>
       tx.apiKey.findMany({
+        where: role === "admin" ? undefined : { userId },
         select: {
           id: true,
           userId: true,
@@ -43,9 +45,13 @@ export class ApiKeysService {
   }
 
   async revoke(id: string) {
+    const { userId, role } = getRequestContext();
     const existing = await this.tenantPrisma.run((tx) => tx.apiKey.findUnique({ where: { id } }));
     if (!existing) {
       throw new NotFoundException("API key not found");
+    }
+    if (existing.userId !== userId && role !== "admin") {
+      throw new ForbiddenException("You can only revoke your own API keys");
     }
     return this.tenantPrisma.run((tx) =>
       tx.apiKey.update({ where: { id }, data: { revokedAt: new Date() } }),
