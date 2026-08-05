@@ -15,6 +15,7 @@ import {
   Key,
   MapPin,
   Package,
+  ShippingContainer,
   SignOut,
   Spinner,
   Stack,
@@ -60,8 +61,10 @@ const NAV_SECTIONS: NavSection[] = [
     title: "Warehousing",
     items: [
       { href: "/admin/warehousing/receipts", label: "Receipts", icon: Package },
+      { href: "/admin/warehousing/dispatches", label: "Dispatches", icon: Truck },
       { href: "/admin/warehousing/stock", label: "Stock", icon: Stack },
       { href: "/admin/warehousing/locations", label: "Locations", icon: MapPin },
+      { href: "/admin/warehousing/shipment-groups", label: "Shipment groups", icon: ShippingContainer },
     ],
   },
   {
