@@ -4,6 +4,7 @@ import { type ComponentType, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Blueprint,
   Buildings,
   Car,
   ChartBar,
@@ -63,7 +64,10 @@ const NAV_SECTIONS: NavSection[] = [
   },
   {
     title: "Workflow Engine",
-    items: [{ href: "/admin/cases", label: "Cases", icon: FlowArrow }],
+    items: [
+      { href: "/admin/cases", label: "Cases", icon: FlowArrow },
+      { href: "/admin/workflow-templates", label: "Templates", icon: Blueprint },
+    ],
   },
   {
     title: "Warehousing",
