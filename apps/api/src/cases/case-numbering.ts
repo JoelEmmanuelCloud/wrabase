@@ -3,17 +3,17 @@ import { PrismaClient } from "@wrabase/db";
 export async function generateRootCode(
   tx: PrismaClient,
   tenantId: string,
-  template: { departmentId: string | null; businessLine: string },
-  department: { prefixCode: string | null; suffixCode: string | null } | null,
+  template: { businessLine: string },
+  department: { id: string; prefixCode: string | null; suffixCode: string | null } | null,
 ): Promise<string> {
   const prefix = department?.prefixCode ?? template.businessLine.slice(0, 3).toUpperCase();
   const suffix = department?.suffixCode ?? "";
-  const scopeKey = `case-seq:${tenantId}:${template.departmentId ?? template.businessLine}`;
+  const scopeKey = `case-seq:${tenantId}:${department?.id ?? template.businessLine}`;
   await tx.$executeRawUnsafe(`SELECT pg_advisory_xact_lock(hashtext($1))`, scopeKey);
 
   const count = await tx.caseFile.count({
-    where: template.departmentId
-      ? { tenantId, parentCaseId: null, departmentId: template.departmentId }
+    where: department
+      ? { tenantId, parentCaseId: null, departmentId: department.id }
       : { tenantId, parentCaseId: null, departmentId: null, businessLine: template.businessLine as never },
   });
   const sequence = count + 1;

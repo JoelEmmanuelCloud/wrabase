@@ -4,8 +4,10 @@ import { type ComponentType, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  ArrowsLeftRight,
   Blueprint,
   Buildings,
+  CalendarCheck,
   Car,
   ChartBar,
   ChartLineUp,
@@ -16,11 +18,14 @@ import {
   FlowArrow,
   FolderOpen,
   HandCoins,
+  Handshake,
   House,
   Invoice,
   Key,
   MapPin,
+  Money,
   Package,
+  PiggyBank,
   Receipt,
   ShippingContainer,
   ShoppingCart,
@@ -91,6 +96,11 @@ const NAV_SECTIONS: NavSection[] = [
       { href: "/admin/finance/invoices", label: "Invoices", icon: Invoice },
       { href: "/admin/finance/bills", label: "Bills", icon: FileText },
       { href: "/admin/finance/payments", label: "Payments", icon: Wallet },
+      { href: "/admin/finance/frame-agreements", label: "Frame agreements", icon: Handshake },
+      { href: "/admin/finance/staff-loans", label: "Staff loans", icon: PiggyBank },
+      { href: "/admin/finance/cash-advances", label: "Cash advances", icon: Money },
+      { href: "/admin/finance/payment-schedules", label: "Payment schedules", icon: CalendarCheck },
+      { href: "/admin/finance/fx-policy", label: "FX policy", icon: ArrowsLeftRight },
     ],
   },
   {
