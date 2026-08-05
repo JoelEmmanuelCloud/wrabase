@@ -29,6 +29,7 @@ import {
   Package,
   Percent,
   PiggyBank,
+  QrCode,
   Receipt,
   ShippingContainer,
   ShoppingCart,
@@ -88,6 +89,7 @@ const NAV_SECTIONS: NavSection[] = [
       { href: "/admin/warehousing/storage-bands", label: "Storage bands", icon: Percent },
       { href: "/admin/warehousing/prepaid-storage", label: "Prepaid storage", icon: Archive },
       { href: "/admin/warehousing/negative-stock-policies", label: "Negative stock policies", icon: MinusCircle },
+      { href: "/admin/warehousing/putaway", label: "Putaway", icon: QrCode },
     ],
   },
   {
