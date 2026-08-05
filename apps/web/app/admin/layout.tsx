@@ -13,9 +13,11 @@ import {
   HandCoins,
   House,
   Key,
+  MapPin,
   Package,
   SignOut,
   Spinner,
+  Stack,
   TreeStructure,
   Truck,
   UsersThree,
@@ -55,9 +57,16 @@ const NAV_SECTIONS: NavSection[] = [
     items: [{ href: "/admin/cases", label: "Cases", icon: FlowArrow }],
   },
   {
+    title: "Warehousing",
+    items: [
+      { href: "/admin/warehousing/receipts", label: "Receipts", icon: Package },
+      { href: "/admin/warehousing/stock", label: "Stock", icon: Stack },
+      { href: "/admin/warehousing/locations", label: "Locations", icon: MapPin },
+    ],
+  },
+  {
     title: "More services",
     items: [
-      { href: null, label: "Warehousing", icon: Package },
       { href: null, label: "Fleet & Assets", icon: Truck },
       { href: null, label: "Contracts & Finance", icon: FileText },
       { href: null, label: "Reporting", icon: ChartBar },
