@@ -36,6 +36,7 @@ import {
   SignOut,
   Spinner,
   Stack,
+  Stamp,
   TreeStructure,
   Truck,
   UsersThree,
@@ -90,6 +91,7 @@ const NAV_SECTIONS: NavSection[] = [
       { href: "/admin/warehousing/prepaid-storage", label: "Prepaid storage", icon: Archive },
       { href: "/admin/warehousing/negative-stock-policies", label: "Negative stock policies", icon: MinusCircle },
       { href: "/admin/warehousing/putaway", label: "Putaway", icon: QrCode },
+      { href: "/admin/warehousing/shipment-clearances", label: "Shipment clearances", icon: Stamp },
     ],
   },
   {
