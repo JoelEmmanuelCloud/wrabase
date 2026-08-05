@@ -4,6 +4,7 @@ import { type ComponentType, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Archive,
   ArrowsLeftRight,
   Blueprint,
   Buildings,
@@ -23,8 +24,10 @@ import {
   Invoice,
   Key,
   MapPin,
+  MinusCircle,
   Money,
   Package,
+  Percent,
   PiggyBank,
   Receipt,
   ShippingContainer,
@@ -82,6 +85,9 @@ const NAV_SECTIONS: NavSection[] = [
       { href: "/admin/warehousing/stock", label: "Stock", icon: Stack },
       { href: "/admin/warehousing/locations", label: "Locations", icon: MapPin },
       { href: "/admin/warehousing/shipment-groups", label: "Shipment groups", icon: ShippingContainer },
+      { href: "/admin/warehousing/storage-bands", label: "Storage bands", icon: Percent },
+      { href: "/admin/warehousing/prepaid-storage", label: "Prepaid storage", icon: Archive },
+      { href: "/admin/warehousing/negative-stock-policies", label: "Negative stock policies", icon: MinusCircle },
     ],
   },
   {
