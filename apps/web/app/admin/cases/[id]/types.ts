@@ -60,7 +60,14 @@ export interface CaseDetail {
     description: string;
     workOrderCode: string | null;
     totalWorkPrice: string;
-    lines: { id: string; item: string; workPrice: string; sequence: number }[];
+    lines: {
+      id: string;
+      item: string;
+      workPrice: string;
+      sequence: number;
+      referenceAgreement: string | null;
+      poOrQuoteNumber: string | null;
+    }[];
   }[];
   stageInstances: {
     id: string;

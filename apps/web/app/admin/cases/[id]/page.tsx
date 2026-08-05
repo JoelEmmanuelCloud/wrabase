@@ -24,6 +24,7 @@ import {
   UnfreezeRequestDialog,
 } from "./actions";
 import { CaseDocumentsCard, ExportToSharePointButton } from "./documents";
+import { WorkInstructionsCard } from "./work-instructions";
 
 interface UserOption {
   id: string;
@@ -143,29 +144,7 @@ export default function CaseDetailPage() {
                     </Card>
                   ) : null}
 
-                  {caseFile.workInstructions.length > 0 ? (
-                    <Card>
-                      <CardContent>
-                        <p className="mb-3 text-sm font-medium text-[var(--color-fg-muted)]">Work instructions</p>
-                        {caseFile.workInstructions.map((wi) => (
-                          <div key={wi.id} className="mb-4 last:mb-0">
-                            <div className="flex items-center justify-between text-sm">
-                              <span className="font-medium text-[var(--color-fg)]">{wi.description}</span>
-                              <span className="text-[var(--color-fg-muted)]">{wi.workOrderCode ?? "—"}</span>
-                            </div>
-                            <ul className="mt-2 divide-y divide-[var(--color-border)]">
-                              {wi.lines.map((line) => (
-                                <li key={line.id} className="flex justify-between py-1.5 text-sm">
-                                  <span className="text-[var(--color-fg-muted)]">{line.item}</span>
-                                  <span className="text-[var(--color-fg)]">{line.workPrice}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        ))}
-                      </CardContent>
-                    </Card>
-                  ) : null}
+                  <WorkInstructionsCard caseId={caseFile.id} workInstructions={caseFile.workInstructions} />
 
                   {caseFile.purchaseOrders.length + caseFile.saleOrders.length + caseFile.invoices.length > 0 ? (
                     <Card>
