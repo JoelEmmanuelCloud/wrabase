@@ -41,6 +41,7 @@ import { StaffLoansModule } from "./staff-loans/staff-loans.module";
 import { CashAdvancesModule } from "./cash-advances/cash-advances.module";
 import { PaymentSchedulesModule } from "./payment-schedules/payment-schedules.module";
 import { FxPolicyModule } from "./fx-policy/fx-policy.module";
+import { AccountingExportModule } from "./accounting-export/accounting-export.module";
 import { ReportsModule } from "./reports/reports.module";
 import { PlatformBillingModule } from "./platform-billing/platform-billing.module";
 import { RealtimeModule } from "./realtime/realtime.module";
@@ -93,6 +94,7 @@ import { PortalController } from "./portal/portal.controller";
     CashAdvancesModule,
     PaymentSchedulesModule,
     FxPolicyModule,
+    AccountingExportModule,
     ReportsModule,
     PlatformBillingModule,
     RealtimeModule,

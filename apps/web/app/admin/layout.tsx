@@ -10,6 +10,7 @@ import {
   Blueprint,
   Books,
   Buildings,
+  Calculator,
   CalendarCheck,
   Car,
   ChartBar,
@@ -129,6 +130,7 @@ const NAV_SECTIONS: NavSection[] = [
       { href: "/admin/reporting/profit-share", label: "Profit share", icon: TrendUp },
       { href: "/admin/reporting/storage", label: "Storage report", icon: Ruler },
       { href: "/admin/reporting/warehouse-dashboard", label: "Warehouse dashboard", icon: Gauge },
+      { href: "/admin/reporting/accounting-export", label: "Accounting export", icon: Calculator },
     ],
   },
   {
