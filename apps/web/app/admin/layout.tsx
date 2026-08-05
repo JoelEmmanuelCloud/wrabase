@@ -7,6 +7,9 @@ import {
   Buildings,
   Car,
   ChartBar,
+  ChartLineUp,
+  ChartPie,
+  ClockCountdown,
   CreditCard,
   FileText,
   FlowArrow,
@@ -87,9 +90,17 @@ const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
+    title: "Reporting",
+    items: [
+      { href: "/admin/reporting/overdue", label: "SLA & overdue", icon: ClockCountdown },
+      { href: "/admin/reporting/wip", label: "Work in progress", icon: ChartPie },
+      { href: "/admin/reporting/sales-by-department", label: "Sales by department", icon: ChartBar },
+      { href: "/admin/reporting/top-projects", label: "Top projects", icon: ChartLineUp },
+    ],
+  },
+  {
     title: "More services",
     items: [
-      { href: null, label: "Reporting", icon: ChartBar },
       { href: null, label: "Platform Billing", icon: CreditCard },
       { href: null, label: "Documents", icon: FolderOpen },
     ],
