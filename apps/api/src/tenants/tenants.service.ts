@@ -8,6 +8,10 @@ import { UpdateTenantDto } from "./dto/update-tenant.dto";
 export class TenantsService {
   constructor(private readonly prisma: PrismaService) {}
 
+  list() {
+    return this.prisma.client.tenant.findMany({ orderBy: { createdAt: "desc" } });
+  }
+
   async provision(dto: CreateTenantDto) {
     return this.prisma.client.tenant.create({
       data: {

@@ -8,6 +8,12 @@ import { UpdateTenantDto } from "./dto/update-tenant.dto";
 export class TenantsController {
   constructor(private readonly tenantsService: TenantsService) {}
 
+  @Get()
+  @UseGuards(PlatformKeyGuard)
+  list() {
+    return this.tenantsService.list();
+  }
+
   @Post()
   @UseGuards(PlatformKeyGuard)
   provision(@Body() dto: CreateTenantDto) {

@@ -16,7 +16,6 @@ import {
   ChartLineUp,
   ChartPie,
   ClockCountdown,
-  CreditCard,
   FileText,
   FlowArrow,
   FolderOpen,
@@ -138,7 +137,6 @@ const NAV_SECTIONS: NavSection[] = [
       { href: "/admin/document-sync", label: "Document sync", icon: FolderOpen },
       { href: "/admin/lookups", label: "Lookups", icon: Books },
       { href: "/admin/notifications", label: "Notifications", icon: Bell },
-      { href: null, label: "Platform Billing", icon: CreditCard },
     ],
   },
 ];

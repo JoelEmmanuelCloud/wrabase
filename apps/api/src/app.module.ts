@@ -112,6 +112,7 @@ export class AppModule implements NestModule {
         { path: "auth/login", method: RequestMethod.GET },
         { path: "auth/callback", method: RequestMethod.GET },
         { path: "auth/logout", method: RequestMethod.GET },
+        { path: "tenants", method: RequestMethod.GET },
         { path: "tenants", method: RequestMethod.POST },
         { path: "support-grants", method: RequestMethod.GET },
         { path: "support-grants", method: RequestMethod.POST },
