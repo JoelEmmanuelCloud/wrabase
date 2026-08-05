@@ -25,6 +25,18 @@ interface Location {
   name: string;
 }
 
+interface StoredItem {
+  id: string;
+  productId: string;
+  qty: string;
+  location: { name: string };
+  dangerous: boolean;
+  temperatureSensitive: boolean;
+  critical: boolean;
+  osd: boolean;
+  dispatchedAt: string | null;
+}
+
 interface ReceiptDetail {
   id: string;
   state: string;
@@ -32,16 +44,7 @@ interface ReceiptDetail {
   carrier: { name: string } | null;
   shipmentGroup: { name: string } | null;
   caseFile: { id: string; code: string } | null;
-  storedItems: {
-    id: string;
-    productId: string;
-    qty: string;
-    location: { name: string };
-    dangerous: boolean;
-    temperatureSensitive: boolean;
-    critical: boolean;
-    osd: boolean;
-  }[];
+  storedItems: StoredItem[];
   createdAt: string;
 }
 
@@ -229,6 +232,94 @@ function AllocateDialog({ receiptId, locations }: { receiptId: string; locations
   );
 }
 
+const undoLineSchema = z.object({
+  storedItemId: z.string().uuid(),
+  productId: z.string(),
+  maxQty: z.number(),
+  qty: z.number().min(0.0001),
+});
+const undoSchema = z.object({ lines: z.array(undoLineSchema).min(1) });
+type UndoValues = z.infer<typeof undoSchema>;
+
+function UndoStorageDialog({ receiptId, storedItems }: { receiptId: string; storedItems: StoredItem[] }) {
+  const [open, setOpen] = useState(false);
+  const invalidate = useInvalidateReceipt(receiptId);
+  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  const {
+    register,
+    control,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+    setError,
+  } = useForm<UndoValues>({
+    resolver: zodResolver(undoSchema),
+    defaultValues: {
+      lines: storedItems.map((item) => ({
+        storedItemId: item.id,
+        productId: item.productId,
+        maxQty: Number(item.qty),
+        qty: Number(item.qty),
+      })),
+    },
+  });
+  const { fields } = useFieldArray({ control, name: "lines" });
+
+  const onSubmit = async (values: UndoValues) => {
+    for (const line of values.lines) {
+      if (line.qty > line.maxQty) {
+        setError("root", { message: `Cannot undo ${line.qty} of ${line.productId}, only ${line.maxQty} stored` });
+        return;
+      }
+    }
+    try {
+      await apiFetch(`/receipts/${receiptId}/undo-storage`, {
+        method: "POST",
+        body: JSON.stringify({ lines: values.lines.map(({ storedItemId, qty }) => ({ storedItemId, qty })) }),
+        headers: { "Idempotency-Key": idempotencyKey },
+      });
+      await invalidate();
+      setOpen(false);
+      reset();
+    } catch (error) {
+      setError("root", { message: error instanceof ApiError ? error.message : "Something went wrong" });
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="secondary">Undo storage</Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Undo storage</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={handleSubmit(onSubmit)} className="max-h-[60vh] space-y-4 overflow-y-auto pr-1">
+          {fields.map((field, index) => (
+            <div key={field.id} className="flex items-center justify-between gap-3 rounded-lg border border-[var(--color-border)] p-3">
+              <div>
+                <p className="text-sm font-medium text-[var(--color-fg)]">{field.productId}</p>
+                <p className="text-xs text-[var(--color-fg-muted)]">Stored: {field.maxQty}</p>
+              </div>
+              <div className="w-32 space-y-1">
+                <Label className="text-xs">Qty to undo</Label>
+                <Input type="number" step="0.0001" min="0" max={field.maxQty} {...register(`lines.${index}.qty` as const, { valueAsNumber: true })} />
+              </div>
+            </div>
+          ))}
+          {errors.root ? <p className="text-xs text-red-500">{errors.root.message}</p> : null}
+          <DialogFooter>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? "Undoing…" : "Undo storage"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function ReceiptDetailPage() {
   const params = useParams<{ id: string }>();
   const query = useQuery({ queryKey: ["receipt", params.id], queryFn: () => apiFetch<ReceiptDetail>(`/receipts/${params.id}`) });
@@ -260,6 +351,9 @@ export default function ReceiptDetailPage() {
                 {receipt.state === "draft" ? <TransitionButton label="Arrive" action="arrive" receiptId={receipt.id} /> : null}
                 {receipt.state === "arrived" ? <AllocateDialog receiptId={receipt.id} locations={locationsQuery.data ?? []} /> : null}
                 {receipt.state === "allocated" ? <TransitionButton label="Complete" action="complete" receiptId={receipt.id} /> : null}
+                {receipt.storedItems.some((item) => Number(item.qty) > 0) ? (
+                  <UndoStorageDialog receiptId={receipt.id} storedItems={receipt.storedItems.filter((item) => Number(item.qty) > 0)} />
+                ) : null}
               </div>
             </div>
 
