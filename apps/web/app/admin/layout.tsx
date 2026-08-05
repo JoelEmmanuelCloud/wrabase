@@ -51,9 +51,12 @@ const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
+    title: "Workflow Engine",
+    items: [{ href: "/admin/cases", label: "Cases", icon: FlowArrow }],
+  },
+  {
     title: "More services",
     items: [
-      { href: null, label: "Workflow Engine", icon: FlowArrow },
       { href: null, label: "Warehousing", icon: Package },
       { href: null, label: "Fleet & Assets", icon: Truck },
       { href: null, label: "Contracts & Finance", icon: FileText },
