@@ -4,7 +4,9 @@ export interface RequestContext {
   tenantId: string;
   userId: string;
   role: string;
-  authKind: "session" | "api_key";
+  authKind: "session" | "api_key" | "portal_session";
+  tenantCustomerId?: string;
+  tenantCustomerUserId?: string;
 }
 
 export const requestContextStorage = new AsyncLocalStorage<RequestContext>();

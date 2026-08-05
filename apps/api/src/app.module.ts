@@ -3,6 +3,7 @@ import { ConfigModule } from "@nestjs/config";
 import { PrismaModule } from "./prisma/prisma.module";
 import { AuthModule } from "./auth/auth.module";
 import { AuthMiddleware } from "./auth/auth.middleware";
+import { PortalAuthMiddleware } from "./auth/portal-auth.middleware";
 import { HealthModule } from "./health/health.module";
 import { TenantsModule } from "./tenants/tenants.module";
 import { BranchesModule } from "./branches/branches.module";
@@ -47,6 +48,8 @@ import { DocumentsModule } from "./documents/documents.module";
 import { GeneratedDocumentsModule } from "./generated-documents/generated-documents.module";
 import { NotificationsModule } from "./notifications/notifications.module";
 import { DocumentSyncModule } from "./document-sync/document-sync.module";
+import { PortalModule } from "./portal/portal.module";
+import { PortalController } from "./portal/portal.controller";
 
 @Module({
   imports: [
@@ -97,6 +100,7 @@ import { DocumentSyncModule } from "./document-sync/document-sync.module";
     GeneratedDocumentsModule,
     NotificationsModule,
     DocumentSyncModule,
+    PortalModule,
   ],
 })
 export class AppModule implements NestModule {
@@ -113,7 +117,10 @@ export class AppModule implements NestModule {
         { path: "support-grants", method: RequestMethod.POST },
         { path: "support-grants/:id", method: RequestMethod.DELETE },
         { path: "platform/(.*)", method: RequestMethod.ALL },
+        { path: "portal/(.*)", method: RequestMethod.ALL },
       )
       .forRoutes("*");
+
+    consumer.apply(PortalAuthMiddleware).forRoutes(PortalController);
   }
 }

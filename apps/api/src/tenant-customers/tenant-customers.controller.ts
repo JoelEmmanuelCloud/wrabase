@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from "@nestj
 import { TenantCustomersService } from "./tenant-customers.service";
 import { CreateTenantCustomerDto } from "./dto/create-tenant-customer.dto";
 import { UpdateTenantCustomerDto } from "./dto/update-tenant-customer.dto";
+import { InvitePortalUserDto } from "./dto/invite-portal-user.dto";
 
 @Controller("tenant-customers")
 export class TenantCustomersController {
@@ -25,5 +26,15 @@ export class TenantCustomersController {
   @Patch(":id")
   update(@Param("id", ParseUUIDPipe) id: string, @Body() dto: UpdateTenantCustomerDto) {
     return this.tenantCustomersService.update(id, dto);
+  }
+
+  @Get(":id/portal-users")
+  listPortalUsers(@Param("id", ParseUUIDPipe) id: string) {
+    return this.tenantCustomersService.listPortalUsers(id);
+  }
+
+  @Post(":id/portal-users")
+  invitePortalUser(@Param("id", ParseUUIDPipe) id: string, @Body() dto: InvitePortalUserDto) {
+    return this.tenantCustomersService.invitePortalUser(id, dto);
   }
 }

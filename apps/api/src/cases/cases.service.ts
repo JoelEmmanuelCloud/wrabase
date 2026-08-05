@@ -6,6 +6,7 @@ import {
 } from "@nestjs/common";
 import { Prisma, PrismaClient } from "@wrabase/db";
 import { TenantPrismaService } from "../prisma/tenant-prisma.service";
+import { RealtimeGateway } from "../realtime/realtime.gateway";
 import { getRequestContext } from "../common/request-context";
 import { ApproverResolutionTypeDto, EXPENSE_MEMO_TYPES } from "../common/enums";
 import { CreateCaseDto, CreateChildCaseDto } from "./dto/create-case.dto";
@@ -48,7 +49,10 @@ const caseDetailInclude = {
 
 @Injectable()
 export class CasesService {
-  constructor(private readonly tenantPrisma: TenantPrismaService) {}
+  constructor(
+    private readonly tenantPrisma: TenantPrismaService,
+    private readonly realtimeGateway: RealtimeGateway,
+  ) {}
 
   async list(query: ListCasesDto) {
     return this.tenantPrisma.run(async (tx) => {
@@ -282,7 +286,7 @@ export class CasesService {
       if (!nextStage) {
         throw new BadRequestException("Workflow template is missing a terminal stage");
       }
-      await this.enterStage(tx, tenantId, caseFile.id, nextStage);
+      await this.enterStage(tx, tenantId, caseFile.id, nextStage, caseFile.tenantCustomerId);
 
       return this.findDetail(tx, id);
     });
@@ -336,7 +340,7 @@ export class CasesService {
       if (!nextStage) {
         throw new BadRequestException("Workflow template is missing a terminal stage");
       }
-      await this.enterStage(tx, tenantId, caseFile.id, nextStage);
+      await this.enterStage(tx, tenantId, caseFile.id, nextStage, caseFile.tenantCustomerId);
 
       return this.findDetail(tx, id);
     });
@@ -382,7 +386,7 @@ export class CasesService {
       });
 
       await this.closeCurrentInstance(tx, caseFile.id, stage.id, "returned", userId, dto.reason);
-      await this.enterStage(tx, tenantId, caseFile.id, targetStage);
+      await this.enterStage(tx, tenantId, caseFile.id, targetStage, caseFile.tenantCustomerId);
 
       return this.findDetail(tx, id);
     });
@@ -581,16 +585,26 @@ export class CasesService {
     tenantId: string,
     caseFileId: string,
     stage: { id: string; stageType: string; gates: unknown },
+    tenantCustomerId?: string | null,
   ) {
     await this.applyEntryGates(tx, caseFileId, stage);
+    const state = stage.stageType === "closed" ? "closed" : undefined;
     await tx.caseFile.update({
       where: { id: caseFileId },
       data: {
         currentStageId: stage.id,
-        state: stage.stageType === "closed" ? "closed" : undefined,
+        state,
       },
     });
     await tx.stageInstance.create({ data: { tenantId, caseFileId, stageId: stage.id } });
+
+    if (tenantCustomerId) {
+      this.realtimeGateway.emitToCustomer(tenantId, tenantCustomerId, "case.stage_changed", {
+        caseFileId,
+        stageType: stage.stageType,
+        state: state ?? "in_progress",
+      });
+    }
   }
 
   private async applyEntryGates(

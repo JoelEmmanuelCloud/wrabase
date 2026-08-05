@@ -3,7 +3,7 @@ import { ApproverResolutionTypeDto } from "../common/enums";
 
 export interface ApproverMatchContext {
   departmentId: string | null;
-  requesterUserId: string;
+  requesterUserId: string | null;
   callerUserId: string;
   callerRole: string;
 }
@@ -44,6 +44,9 @@ export async function resolveApproverMatch(
     }
 
     if (approver.resolutionType === ApproverResolutionTypeDto.administrative_supervisor) {
+      if (!ctx.requesterUserId) {
+        continue;
+      }
       const requester = await tx.appUser.findUnique({ where: { id: ctx.requesterUserId } });
       if (requester?.administrativeSupervisorId === ctx.callerUserId) {
         matchedTypes.add(ApproverResolutionTypeDto.administrative_supervisor);
