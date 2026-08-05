@@ -115,8 +115,8 @@ const NAV_SECTIONS: NavSection[] = [
   {
     title: "More services",
     items: [
+      { href: "/admin/document-sync", label: "Document sync", icon: FolderOpen },
       { href: null, label: "Platform Billing", icon: CreditCard },
-      { href: null, label: "Documents", icon: FolderOpen },
     ],
   },
 ];
