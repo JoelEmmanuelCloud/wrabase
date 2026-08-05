@@ -13,16 +13,20 @@ import {
   FolderOpen,
   HandCoins,
   House,
+  Invoice,
   Key,
   MapPin,
   Package,
+  Receipt,
   ShippingContainer,
+  ShoppingCart,
   SignOut,
   Spinner,
   Stack,
   TreeStructure,
   Truck,
   UsersThree,
+  Wallet,
   WarningCircle,
 } from "@phosphor-icons/react/dist/ssr";
 import { WrabaseMark } from "@/components/logo";
@@ -73,9 +77,18 @@ const NAV_SECTIONS: NavSection[] = [
     items: [{ href: "/admin/fleet", label: "Assets", icon: Car }],
   },
   {
+    title: "Contracts & Finance",
+    items: [
+      { href: "/admin/finance/purchase-orders", label: "Purchase orders", icon: ShoppingCart },
+      { href: "/admin/finance/sale-orders", label: "Sale orders", icon: Receipt },
+      { href: "/admin/finance/invoices", label: "Invoices", icon: Invoice },
+      { href: "/admin/finance/bills", label: "Bills", icon: FileText },
+      { href: "/admin/finance/payments", label: "Payments", icon: Wallet },
+    ],
+  },
+  {
     title: "More services",
     items: [
-      { href: null, label: "Contracts & Finance", icon: FileText },
       { href: null, label: "Reporting", icon: ChartBar },
       { href: null, label: "Platform Billing", icon: CreditCard },
       { href: null, label: "Documents", icon: FolderOpen },
