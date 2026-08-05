@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Buildings,
+  Car,
   ChartBar,
   CreditCard,
   FileText,
@@ -68,9 +69,12 @@ const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
+    title: "Fleet & Assets",
+    items: [{ href: "/admin/fleet", label: "Assets", icon: Car }],
+  },
+  {
     title: "More services",
     items: [
-      { href: null, label: "Fleet & Assets", icon: Truck },
       { href: null, label: "Contracts & Finance", icon: FileText },
       { href: null, label: "Reporting", icon: ChartBar },
       { href: null, label: "Platform Billing", icon: CreditCard },
