@@ -23,6 +23,7 @@ import {
   UnfreezeApproveButton,
   UnfreezeRequestDialog,
 } from "./actions";
+import { CaseDocumentsCard, ExportToSharePointButton } from "./documents";
 
 interface UserOption {
   id: string;
@@ -61,6 +62,7 @@ export default function CaseDetailPage() {
       <QueryBoundary query={query}>
         {(caseFile) => {
           const currentUserId = admin.status === "ready" ? admin.me.user.id : undefined;
+          const isAdmin = admin.status === "ready" && admin.me.user.role === "admin";
           const isExpenseType = EXPENSE_MEMO_TYPES.includes(caseFile.memoType);
           const canAct = caseFile.state !== "closed" && caseFile.currentStage;
           const requiresBranch = Boolean(caseFile.currentStage?.branchCondition);
@@ -86,13 +88,16 @@ export default function CaseDetailPage() {
                     {caseFile.businessLine} · {caseFile.memoType.replace(/_/g, " ")} · {caseFile.template.name}
                   </p>
                 </div>
-                {canAct ? (
-                  <div className="flex flex-wrap gap-2">
-                    {requiresBranch ? <BranchDialog caseId={caseFile.id} /> : <ApproveDialog caseId={caseFile.id} />}
-                    <ReturnDialog caseFile={caseFile} />
-                    <ForwardDialog caseId={caseFile.id} users={usersQuery.data ?? []} />
-                  </div>
-                ) : null}
+                <div className="flex flex-wrap items-start gap-2">
+                  {canAct ? (
+                    <>
+                      {requiresBranch ? <BranchDialog caseId={caseFile.id} /> : <ApproveDialog caseId={caseFile.id} />}
+                      <ReturnDialog caseFile={caseFile} />
+                      <ForwardDialog caseId={caseFile.id} users={usersQuery.data ?? []} />
+                    </>
+                  ) : null}
+                  {isAdmin ? <ExportToSharePointButton caseId={caseFile.id} /> : null}
+                </div>
               </div>
 
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -213,6 +218,12 @@ export default function CaseDetailPage() {
                       </CardContent>
                     </Card>
                   ) : null}
+
+                  <CaseDocumentsCard
+                    caseId={caseFile.id}
+                    workInstructions={caseFile.workInstructions}
+                    purchaseOrders={caseFile.purchaseOrders}
+                  />
 
                   <Card>
                     <CardContent>
