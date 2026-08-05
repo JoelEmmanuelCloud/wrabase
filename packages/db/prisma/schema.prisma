@@ -1936,11 +1936,12 @@ model NotificationLog {
 }
 
 model SharePointExportConfig {
-  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId     String   @db.Uuid
-  tenant       Tenant   @relation(fields: [tenantId], references: [id])
-  clientId     String
-  clientSecret String
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId      String   @db.Uuid
+  tenant        Tenant   @relation(fields: [tenantId], references: [id])
+  azureTenantId String
+  clientId      String
+  clientSecret  String
   siteHostname String
   sitePath     String
   driveName    String

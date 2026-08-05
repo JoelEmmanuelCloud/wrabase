@@ -42,6 +42,11 @@ import { PaymentSchedulesModule } from "./payment-schedules/payment-schedules.mo
 import { FxPolicyModule } from "./fx-policy/fx-policy.module";
 import { ReportsModule } from "./reports/reports.module";
 import { PlatformBillingModule } from "./platform-billing/platform-billing.module";
+import { RealtimeModule } from "./realtime/realtime.module";
+import { DocumentsModule } from "./documents/documents.module";
+import { GeneratedDocumentsModule } from "./generated-documents/generated-documents.module";
+import { NotificationsModule } from "./notifications/notifications.module";
+import { DocumentSyncModule } from "./document-sync/document-sync.module";
 
 @Module({
   imports: [
@@ -87,6 +92,11 @@ import { PlatformBillingModule } from "./platform-billing/platform-billing.modul
     FxPolicyModule,
     ReportsModule,
     PlatformBillingModule,
+    RealtimeModule,
+    DocumentsModule,
+    GeneratedDocumentsModule,
+    NotificationsModule,
+    DocumentSyncModule,
   ],
 })
 export class AppModule implements NestModule {
