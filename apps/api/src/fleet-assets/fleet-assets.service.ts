@@ -250,28 +250,7 @@ export class FleetAssetsService {
 
   async getBudget(assetId: string, year: number) {
     await this.getById(assetId);
-    return this.tenantPrisma.run(async (tx) => {
-      const budget = await tx.fleetAssetBudget.findUnique({ where: { assetId_year: { assetId, year } } });
-      const actual = await this.computeActual(tx, assetId, year);
-      const planned = {
-        plannedServiceBudget: Number(budget?.plannedServiceBudget ?? 0),
-        unplannedServiceBudget: Number(budget?.unplannedServiceBudget ?? 0),
-        fuelBudget: Number(budget?.fuelBudget ?? 0),
-        otherExpenseBudget: Number(budget?.otherExpenseBudget ?? 0),
-      };
-      return {
-        assetId,
-        year,
-        budget: planned,
-        actual,
-        variance: {
-          plannedService: planned.plannedServiceBudget - actual.plannedService,
-          unplannedService: planned.unplannedServiceBudget - actual.unplannedService,
-          fuel: planned.fuelBudget - actual.fuel,
-          otherExpense: planned.otherExpenseBudget - actual.otherExpense,
-        },
-      };
-    });
+    return this.tenantPrisma.run((tx) => this.buildBudgetView(tx, assetId, year));
   }
 
   async putBudget(assetId: string, dto: PutBudgetDto) {
@@ -297,8 +276,31 @@ export class FleetAssetsService {
           otherExpenseBudget: dto.otherExpenseBudget,
         },
       });
-      return this.getBudget(assetId, dto.year);
+      return this.buildBudgetView(tx, assetId, dto.year);
     });
+  }
+
+  private async buildBudgetView(tx: PrismaClient, assetId: string, year: number) {
+    const budget = await tx.fleetAssetBudget.findUnique({ where: { assetId_year: { assetId, year } } });
+    const actual = await this.computeActual(tx, assetId, year);
+    const planned = {
+      plannedServiceBudget: Number(budget?.plannedServiceBudget ?? 0),
+      unplannedServiceBudget: Number(budget?.unplannedServiceBudget ?? 0),
+      fuelBudget: Number(budget?.fuelBudget ?? 0),
+      otherExpenseBudget: Number(budget?.otherExpenseBudget ?? 0),
+    };
+    return {
+      assetId,
+      year,
+      budget: planned,
+      actual,
+      variance: {
+        plannedService: planned.plannedServiceBudget - actual.plannedService,
+        unplannedService: planned.unplannedServiceBudget - actual.unplannedService,
+        fuel: planned.fuelBudget - actual.fuel,
+        otherExpense: planned.otherExpenseBudget - actual.otherExpense,
+      },
+    };
   }
 
   private async computeActual(tx: PrismaClient, assetId: string, year: number) {
